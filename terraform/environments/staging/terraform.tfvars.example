@@ -1,0 +1,11 @@
+project_id              = "<your-staging-gcp-project-id>"
+region                  = "asia-southeast2"
+node_locations          = ["asia-southeast2-a"]
+node_machine_type       = "e2-standard-4"
+node_min_count_per_zone = 1
+node_max_count_per_zone = 3
+k8s_namespace           = "kelolakelas-staging"
+
+master_authorized_networks = [
+  # { cidr_block = "203.0.113.10/32", display_name = "operator-vpn" }
+]

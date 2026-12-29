@@ -1,0 +1,36 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+backend.hcl
+!backend.hcl.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+crash.log
+crash.*.log
+
+# Local secrets and env files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+
+# Python / OS / Editor
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Generated release audit artifacts
+audit-*.json
+rendered-*.yaml

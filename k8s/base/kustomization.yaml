@@ -7,3 +7,12 @@ resources:
   - config/configmaps.yaml
   - secrets/secret-provider-classes.yaml
   - network-policies/network-policies.yaml
+  - gateway/gateway.yaml
+  - identity/identity.yaml
+  - academic/academic.yaml
+  - billing/billing.yaml
+  - chat/chat.yaml
+  - jobs/jobs.yaml
+
+components:
+  - components/cloud-sql-proxy

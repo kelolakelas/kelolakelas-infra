@@ -1,0 +1,294 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kel-db-migrate-identity
+  labels:
+    app.kubernetes.io/name: kel-db-migrator
+    kelolakelas.dev/db-target: identity
+  annotations:
+    kelolakelas.dev/cloudsql-proxy: "true"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kel-db-migrator
+    spec:
+      serviceAccountName: kel-db-migrator
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kel-db
+          image: kel-db
+          args: ["migrate", "identity", "kelolakelas_identity"]
+          envFrom:
+            - secretRef:
+                name: kel-db-migrator-identity-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /var/run/secrets/gcp
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: kel-db-migrator-identity-secrets
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kel-db-migrate-academic
+  labels:
+    app.kubernetes.io/name: kel-db-migrator
+    kelolakelas.dev/db-target: academic
+  annotations:
+    kelolakelas.dev/cloudsql-proxy: "true"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kel-db-migrator
+    spec:
+      serviceAccountName: kel-db-migrator
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kel-db
+          image: kel-db
+          args: ["migrate", "academic", "kelolakelas_academic"]
+          envFrom:
+            - secretRef:
+                name: kel-db-migrator-academic-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /var/run/secrets/gcp
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: kel-db-migrator-academic-secrets
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kel-db-migrate-billing
+  labels:
+    app.kubernetes.io/name: kel-db-migrator
+    kelolakelas.dev/db-target: billing
+  annotations:
+    kelolakelas.dev/cloudsql-proxy: "true"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kel-db-migrator
+    spec:
+      serviceAccountName: kel-db-migrator
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kel-db
+          image: kel-db
+          args: ["migrate", "billing", "kelolakelas_billing"]
+          envFrom:
+            - secretRef:
+                name: kel-db-migrator-billing-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /var/run/secrets/gcp
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: kel-db-migrator-billing-secrets
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kel-db-migrate-chat
+  labels:
+    app.kubernetes.io/name: kel-db-migrator
+    kelolakelas.dev/db-target: chat
+  annotations:
+    kelolakelas.dev/cloudsql-proxy: "true"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kel-db-migrator
+    spec:
+      serviceAccountName: kel-db-migrator
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kel-db
+          image: kel-db
+          args: ["migrate", "chat", "kelolakelas_chat"]
+          envFrom:
+            - secretRef:
+                name: kel-db-migrator-chat-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /var/run/secrets/gcp
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: kel-db-migrator-chat-secrets
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kel-db-seed-identity
+  labels:
+    app.kubernetes.io/name: kel-db-migrator
+    kelolakelas.dev/db-target: identity-seed
+  annotations:
+    kelolakelas.dev/cloudsql-proxy: "true"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kel-db-migrator
+    spec:
+      serviceAccountName: kel-db-migrator
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kel-db
+          image: kel-db
+          args: ["seed", "identity", "kelolakelas_identity"]
+          envFrom:
+            - secretRef:
+                name: kel-db-migrator-identity-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /var/run/secrets/gcp
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: kel-db-migrator-identity-secrets

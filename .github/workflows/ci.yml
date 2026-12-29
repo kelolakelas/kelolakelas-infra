@@ -33,3 +33,26 @@ jobs:
 
       - name: Reject empty Markdown files
         run: test -z "$(find . -type f -name '*.md' -empty -print -quit)"
+
+      - name: Run static secret hygiene check
+        run: python3 -B scripts/check_secrets.py
+
+      - name: Install pinned Terraform 1.10.5
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+          terraform_wrapper: false
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive terraform/
+
+      - name: Validate Terraform roots
+        run: |
+          for dir in \
+            terraform/bootstrap/state-bucket \
+            terraform/environments/staging \
+            terraform/environments/production; do
+            echo "=== Validating ${dir} ==="
+            terraform -chdir="${dir}" init -backend=false -input=false
+            terraform -chdir="${dir}" validate
+          done

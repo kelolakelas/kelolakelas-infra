@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: kelolakelas-prod
+
+resources:
+  - ../../base
+
+patches:
+  - path: configmap-patches.yaml
+  - path: service-account-patches.yaml
+  - path: secret-provider-patches.yaml
+  - target:
+      kind: Namespace
+      name: kelolakelas
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: kelolakelas-prod

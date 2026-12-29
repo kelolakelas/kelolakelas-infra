@@ -1,0 +1,104 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+# Reference template for Cloud SQL Auth Proxy native sidecar (initContainer with restartPolicy: Always).
+# Native sidecars ensure finite kel-db Jobs terminate cleanly once the main container exits.
+patches:
+  - target:
+      kind: Deployment
+      annotationSelector: "kelolakelas.dev/cloudsql-proxy=true"
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: not-used
+      spec:
+        template:
+          spec:
+            initContainers:
+              - name: cloud-sql-proxy
+                image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.2
+                restartPolicy: Always
+                args:
+                  - "--private-ip"
+                  - "--structured-logs"
+                  - "--health-check"
+                  - "--http-address=0.0.0.0"
+                  - "--http-port=9801"
+                  - "--port=5432"
+                  - "CLOUDSQL_CONNECTION_NAME_PLACEHOLDER"
+                startupProbe:
+                  httpGet:
+                    path: /startup
+                    port: 9801
+                  periodSeconds: 2
+                  failureThreshold: 30
+                readinessProbe:
+                  httpGet:
+                    path: /readiness
+                    port: 9801
+                  periodSeconds: 5
+                  failureThreshold: 3
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 65532
+                  runAsGroup: 65532
+                  readOnlyRootFilesystem: true
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop: ["ALL"]
+                  seccompProfile:
+                    type: RuntimeDefault
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 64Mi
+                  limits:
+                    cpu: 250m
+                    memory: 128Mi
+  - target:
+      kind: Job
+      annotationSelector: "kelolakelas.dev/cloudsql-proxy=true"
+    patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: not-used
+      spec:
+        template:
+          spec:
+            initContainers:
+              - name: cloud-sql-proxy
+                image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.2
+                restartPolicy: Always
+                args:
+                  - "--private-ip"
+                  - "--structured-logs"
+                  - "--health-check"
+                  - "--http-address=0.0.0.0"
+                  - "--http-port=9801"
+                  - "--port=5432"
+                  - "CLOUDSQL_CONNECTION_NAME_PLACEHOLDER"
+                startupProbe:
+                  httpGet:
+                    path: /startup
+                    port: 9801
+                  periodSeconds: 2
+                  failureThreshold: 30
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 65532
+                  runAsGroup: 65532
+                  readOnlyRootFilesystem: true
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop: ["ALL"]
+                  seccompProfile:
+                    type: RuntimeDefault
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 64Mi
+                  limits:
+                    cpu: 250m
+                    memory: 128Mi

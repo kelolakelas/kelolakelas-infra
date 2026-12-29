@@ -1,0 +1,272 @@
+# Default deny all ingress and egress within the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# Allow DNS resolution to kube-dns / CoreDNS for all pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# Gateway: ingress from GKE LB/proxy; egress to internal HTTP services and Redis.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kel-gateway-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kel-gateway
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-identity
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-academic
+      ports:
+        - protocol: TCP
+          port: 8081
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-billing
+      ports:
+        - protocol: TCP
+          port: 8082
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-chat
+      ports:
+        - protocol: TCP
+          port: 8083
+    - ports:
+        - protocol: TCP
+          port: 6379
+---
+# Identity: ingress from gateway (8080) and internal peers (gRPC 50051).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kel-identity-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kel-identity
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-gateway
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [kel-academic, kel-billing, kel-chat]
+      ports:
+        - protocol: TCP
+          port: 50051
+  egress:
+    - ports:
+        - protocol: TCP
+          port: 3307 # Cloud SQL Auth Proxy tunnel
+        - protocol: TCP
+          port: 6379 # Memorystore Redis
+        - protocol: TCP
+          port: 443 # Resend, Google Maps, GCP APIs (Workload Identity / Secret Manager)
+---
+# Academic: ingress from gateway, billing, and chat; egress to identity gRPC, billing, chat, Cloud SQL, HTTPS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kel-academic-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kel-academic
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [kel-gateway, kel-billing, kel-chat]
+      ports:
+        - protocol: TCP
+          port: 8081
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-identity
+      ports:
+        - protocol: TCP
+          port: 50051
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-billing
+      ports:
+        - protocol: TCP
+          port: 8082
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-chat
+      ports:
+        - protocol: TCP
+          port: 8083
+    - ports:
+        - protocol: TCP
+          port: 3307
+        - protocol: TCP
+          port: 443
+---
+# Billing: ingress from gateway and academic; egress to identity gRPC, academic, Cloud SQL, HTTPS (Duitku, Resend).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kel-billing-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kel-billing
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [kel-gateway, kel-academic]
+      ports:
+        - protocol: TCP
+          port: 8082
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-identity
+      ports:
+        - protocol: TCP
+          port: 50051
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-academic
+      ports:
+        - protocol: TCP
+          port: 8081
+    - ports:
+        - protocol: TCP
+          port: 3307
+        - protocol: TCP
+          port: 443
+---
+# Chat: ingress from gateway and academic; egress to identity gRPC, academic, Cloud SQL.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kel-chat-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kel-chat
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [kel-gateway, kel-academic]
+      ports:
+        - protocol: TCP
+          port: 8083
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-identity
+      ports:
+        - protocol: TCP
+          port: 50051
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-academic
+      ports:
+        - protocol: TCP
+          port: 8081
+    - ports:
+        - protocol: TCP
+          port: 3307
+        - protocol: TCP
+          port: 443 # GCP Secret Manager / Workload Identity metadata
+---
+# kel-db Jobs: egress ONLY to Cloud SQL Auth Proxy tunnel and GCP APIs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kel-db-migrator-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kel-db-migrator
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - ports:
+        - protocol: TCP
+          port: 3307
+        - protocol: TCP
+          port: 443

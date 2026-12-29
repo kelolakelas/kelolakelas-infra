@@ -4,13 +4,19 @@ variable "project_id" {
 }
 
 variable "environment" {
-  description = "Environment name (staging or production)."
+  description = "Environment name (dev, staging, or production)."
   type        = string
 
   validation {
-    condition     = contains(["staging", "production"], var.environment)
-    error_message = "environment must be either 'staging' or 'production'."
+    condition     = contains(["dev", "staging", "production"], var.environment)
+    error_message = "environment must be 'dev', 'staging', or 'production'."
   }
+}
+
+variable "cluster_location" {
+  description = "GKE cluster location: region for regional HA cluster, or single zone (e.g. asia-southeast2-a) for zonal Free Tier cluster. Defaults to var.region."
+  type        = string
+  default     = null
 }
 
 variable "region" {
@@ -139,4 +145,46 @@ variable "psa_prefix_length" {
   description = "Prefix length reserved for Private Service Access (Cloud SQL & Memorystore Redis)."
   type        = number
   default     = 16
+}
+
+variable "node_spot" {
+  description = "Provision primary node pool VMs as Spot instances (recommended only for dev-budget)."
+  type        = bool
+  default     = false
+}
+
+variable "enable_private_nodes" {
+  description = "Enable private GKE nodes with Cloud Router + Cloud NAT. Set false on dev-budget to avoid Cloud NAT charges."
+  type        = bool
+  default     = true
+}
+
+variable "enable_managed_prometheus" {
+  description = "Enable GKE Managed Prometheus metric collection."
+  type        = bool
+  default     = true
+}
+
+variable "enable_gateway_api" {
+  description = "Enable GKE Gateway API controller (set false when exposing via Cloudflare Tunnel without GCP ALB)."
+  type        = bool
+  default     = true
+}
+
+variable "enable_proxy_only_subnet" {
+  description = "Create the proxy-only subnet required by Regional External ALB / Gateway API."
+  type        = bool
+  default     = true
+}
+
+variable "enable_private_service_access" {
+  description = "Reserve Private Service Access VPC peering range for Cloud SQL and Memorystore Redis."
+  type        = bool
+  default     = true
+}
+
+variable "enable_cloudsql_client_iam" {
+  description = "Grant roles/cloudsql.client to database workload service accounts."
+  type        = bool
+  default     = true
 }

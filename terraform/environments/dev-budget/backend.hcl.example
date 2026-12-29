@@ -1,0 +1,2 @@
+bucket = "<globally-unique-tfstate-bucket-name>"
+prefix = "kelolakelas/dev-budget"

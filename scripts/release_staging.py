@@ -137,7 +137,10 @@ def execute_release(
         audit["stages"].append({"stage": "seed:identity", "job": seed_name, "status": "ok"})
 
     # Stage 4: roll out Deployments strictly in dependency order after migrations succeed.
-    for stage_idx, names in enumerate(ROLLOUT_STAGES, start=1):
+    stages = list(ROLLOUT_STAGES)
+    if "cloudflared" in deployments:
+        stages.append(("cloudflared",))
+    for stage_idx, names in enumerate(stages, start=1):
         stage_docs = [deployments[n] for n in names]
         runner.run(["apply", "-n", namespace, "-f", "-"], yaml.safe_dump_all(stage_docs))
         for n in names:

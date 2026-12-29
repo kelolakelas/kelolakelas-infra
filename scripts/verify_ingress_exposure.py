@@ -37,40 +37,82 @@ def verify_file(path: pathlib.Path) -> list[str]:
     backend_policies = [d for d in docs if d.get("kind") == "GCPBackendPolicy"]
     health_policies = [d for d in docs if d.get("kind") == "HealthCheckPolicy"]
     services = [d for d in docs if d.get("kind") == "Service"]
+    deployments = {d["metadata"]["name"]: d for d in docs if d.get("kind") == "Deployment"}
+    net_policies = {d["metadata"]["name"]: d for d in docs if d.get("kind") == "NetworkPolicy"}
     configmaps = {d["metadata"]["name"]: d.get("data", {}) for d in docs if d.get("kind") == "ConfigMap"}
 
-    if not gateways:
-        errors.append(f"{path.name}: missing Gateway resource")
-    if not http_routes:
-        errors.append(f"{path.name}: missing HTTPRoute resources")
+    is_tunnel_mode = "cloudflared" in deployments
 
     for svc in services:
         if svc.get("spec", {}).get("type", "ClusterIP") != "ClusterIP":
             errors.append(f"{path.name}: Service {svc['metadata']['name']} must remain ClusterIP")
 
-    exposed_backends: set[tuple[str, int]] = set()
-    for route in http_routes:
-        for rule in route.get("spec", {}).get("rules", []):
-            for backend in rule.get("backendRefs", []):
-                exposed_backends.add((backend["name"], int(backend["port"])))
-    if exposed_backends != {("kel-gateway", 8000)}:
-        errors.append(
-            f"{path.name}: HTTPRoute must expose ONLY ('kel-gateway', 8000), got {sorted(exposed_backends)}"
-        )
+    if is_tunnel_mode:
+        if gateways or http_routes or backend_policies or health_policies:
+            errors.append(
+                f"{path.name}: tunnel mode must delete GKE Gateway API / ALB resources "
+                f"(found Gateway={len(gateways)}, HTTPRoute={len(http_routes)}, "
+                f"GCPBackendPolicy={len(backend_policies)}, HealthCheckPolicy={len(health_policies)})"
+            )
+        policy = net_policies.get("cloudflared-policy")
+        if not policy:
+            errors.append(f"{path.name}: tunnel mode missing NetworkPolicy cloudflared-policy")
+        else:
+            pod_targets: set[tuple[str, int]] = set()
+            allowed_edge_ports: set[tuple[str, int]] = set()
+            for rule in policy.get("spec", {}).get("egress", []):
+                tos = rule.get("to", [])
+                ports = rule.get("ports", [])
+                if tos:
+                    for to_entry in tos:
+                        target_app = (
+                            to_entry.get("podSelector", {})
+                            .get("matchLabels", {})
+                            .get("app.kubernetes.io/name", "")
+                        )
+                        for p in ports:
+                            pod_targets.add((target_app, int(p["port"])))
+                else:
+                    for p in ports:
+                        allowed_edge_ports.add((p.get("protocol", "TCP"), int(p["port"])))
+            if pod_targets != {("kel-gateway", 8000)}:
+                errors.append(
+                    f"{path.name}: cloudflared-policy must target ONLY ('kel-gateway', 8000), got {sorted(pod_targets)}"
+                )
+            unexpected_edge = allowed_edge_ports - {("TCP", 443), ("TCP", 7844), ("UDP", 7844)}
+            if unexpected_edge:
+                errors.append(
+                    f"{path.name}: cloudflared-policy allows unexpected non-edge egress ports {sorted(unexpected_edge)}"
+                )
+    else:
+        if not gateways:
+            errors.append(f"{path.name}: missing Gateway resource")
+        if not http_routes:
+            errors.append(f"{path.name}: missing HTTPRoute resources")
 
-    if not any(
-        p["spec"]["targetRef"]["name"] == "kel-gateway"
-        and p["spec"]["default"].get("timeoutSec", 0) >= 3600
-        for p in backend_policies
-    ):
-        errors.append(f"{path.name}: kel-gateway GCPBackendPolicy must set WebSocket-safe timeoutSec >= 3600")
+        exposed_backends: set[tuple[str, int]] = set()
+        for route in http_routes:
+            for rule in route.get("spec", {}).get("rules", []):
+                for backend in rule.get("backendRefs", []):
+                    exposed_backends.add((backend["name"], int(backend["port"])))
+        if exposed_backends != {("kel-gateway", 8000)}:
+            errors.append(
+                f"{path.name}: HTTPRoute must expose ONLY ('kel-gateway', 8000), got {sorted(exposed_backends)}"
+            )
 
-    if not any(
-        p["spec"]["targetRef"]["name"] == "kel-gateway"
-        and p["spec"]["default"]["config"]["httpHealthCheck"]["requestPath"] == "/ready"
-        for p in health_policies
-    ):
-        errors.append(f"{path.name}: kel-gateway HealthCheckPolicy must probe /ready")
+        if not any(
+            p["spec"]["targetRef"]["name"] == "kel-gateway"
+            and p["spec"]["default"].get("timeoutSec", 0) >= 3600
+            for p in backend_policies
+        ):
+            errors.append(f"{path.name}: kel-gateway GCPBackendPolicy must set WebSocket-safe timeoutSec >= 3600")
+
+        if not any(
+            p["spec"]["targetRef"]["name"] == "kel-gateway"
+            and p["spec"]["default"]["config"]["httpHealthCheck"]["requestPath"] == "/ready"
+            for p in health_policies
+        ):
+            errors.append(f"{path.name}: kel-gateway HealthCheckPolicy must probe /ready")
 
     gw_cfg = configmaps.get("kel-gateway-config", {})
     errors.extend(validate_trusted_proxy(gw_cfg, f"{path.name}/kel-gateway-config"))

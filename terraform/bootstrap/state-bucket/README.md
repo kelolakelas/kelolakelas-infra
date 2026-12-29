@@ -1,14 +1,14 @@
 # Terraform State Bucket Bootstrap
 
 Provisions the versioned GCS bucket used as the remote Terraform backend for
-`staging` and `production` in `asia-southeast2`.
+`dev-budget`, `staging`, and `production` in `asia-southeast2`.
 
 ## Safeguards
 
 - Uniform bucket-level access enabled; public access prevention set to `enforced`.
 - Object versioning enabled; noncurrent versions retained for at least 90 days (and last 10 versions).
 - `force_destroy = false` and `lifecycle.prevent_destroy = true`.
-- IAM conditions isolate staging writers to `kelolakelas/staging/` and production writers to `kelolakelas/production/`.
+- IAM conditions isolate `dev-budget` writers to `kelolakelas/dev-budget/`, staging writers to `kelolakelas/staging/`, and production writers to `kelolakelas/production/`.
 
 ## Initial Bootstrap
 

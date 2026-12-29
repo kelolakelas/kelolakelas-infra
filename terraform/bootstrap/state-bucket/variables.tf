@@ -14,6 +14,12 @@ variable "bucket_name" {
   type        = string
 }
 
+variable "dev_budget_state_writers" {
+  description = "IAM members allowed to write Terraform state for dev-budget (e.g. serviceAccount:...)."
+  type        = list(string)
+  default     = []
+}
+
 variable "staging_state_writers" {
   description = "IAM members allowed to write Terraform state for staging (e.g. serviceAccount:...)."
   type        = list(string)

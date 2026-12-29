@@ -53,6 +53,7 @@ jobs:
         run: |
           for dir in \
             terraform/bootstrap/state-bucket \
+            terraform/environments/dev-budget \
             terraform/environments/staging \
             terraform/environments/production; do
             echo "=== Validating ${dir} ==="
@@ -62,7 +63,7 @@ jobs:
 
       - name: Render Kubernetes overlays with kubectl kustomize
         run: |
-          for env in staging production; do
+          for env in dev-budget staging production; do
             echo "=== Rendering k8s/overlays/${env} ==="
             kubectl kustomize "k8s/overlays/${env}" > "/tmp/rendered-${env}.yaml"
           done
@@ -70,9 +71,9 @@ jobs:
       - name: Verify rendered Kubernetes manifests with PyYAML policy check
         run: |
           python3 -m pip install --quiet pyyaml
-          python3 -B scripts/verify_manifests.py /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
-          python3 -B scripts/verify_worker_isolation.py /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
-          python3 -B scripts/verify_ingress_exposure.py /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
+          python3 -B scripts/verify_manifests.py /tmp/rendered-dev-budget.yaml /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
+          python3 -B scripts/verify_worker_isolation.py /tmp/rendered-dev-budget.yaml /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
+          python3 -B scripts/verify_ingress_exposure.py /tmp/rendered-dev-budget.yaml /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
 
       - name: Run offline unit tests
         run: python3 -B -m unittest discover -s tests -p "test_*.py" -v
@@ -83,4 +84,4 @@ jobs:
             https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
           tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
           /tmp/kubeconform -strict -ignore-missing-schemas -summary \
-            /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
+            /tmp/rendered-dev-budget.yaml /tmp/rendered-staging.yaml /tmp/rendered-production.yaml

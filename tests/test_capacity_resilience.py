@@ -33,8 +33,11 @@ class CapacityResilienceTest(unittest.TestCase):
         self.assertIn("DATABASE_URL password", resilience_checks.scan_logs_for_secrets(leaked))
 
     def test_capacity_model_totals(self) -> None:
+        dev_budget = capacity_model.estimate_environment("dev-budget")
         stg = capacity_model.estimate_environment("staging")
         prod = capacity_model.estimate_environment("production")
+        self.assertLess(dev_budget["monthly_usd_estimate"], 40.0)
+        self.assertLess(dev_budget["monthly_usd_estimate"], stg["monthly_usd_estimate"])
         self.assertGreater(prod["monthly_usd_estimate"], stg["monthly_usd_estimate"])
 
 

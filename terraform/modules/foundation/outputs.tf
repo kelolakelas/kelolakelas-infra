@@ -15,12 +15,12 @@ output "gke_subnet_id" {
 
 output "proxy_only_subnet_cidr" {
   description = "CIDR of the proxy-only subnet for Regional External LB / Gateway API."
-  value       = google_compute_subnetwork.proxy_only.ip_cidr_range
+  value       = var.enable_proxy_only_subnet ? google_compute_subnetwork.proxy_only[0].ip_cidr_range : null
 }
 
 output "private_vpc_connection_id" {
   description = "Service networking connection ID for Private Service Access."
-  value       = google_service_networking_connection.private_vpc_connection.id
+  value       = var.enable_private_service_access ? google_service_networking_connection.private_vpc_connection[0].id : null
 }
 
 output "gke_cluster_name" {
@@ -29,7 +29,7 @@ output "gke_cluster_name" {
 }
 
 output "gke_cluster_location" {
-  description = "GKE Standard cluster region."
+  description = "GKE Standard cluster region or zone."
   value       = google_container_cluster.primary.location
 }
 

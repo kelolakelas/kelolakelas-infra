@@ -1,0 +1,57 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: kelolakelas-dev
+
+resources:
+  - ../../base
+  - cloudflared.yaml
+  - external-db-network-policy.yaml
+
+images:
+  - name: kel-gateway
+    newName: asia-southeast2-docker.pkg.dev/DEV_PROJECT_ID_PLACEHOLDER/kelolakelas-backend/kel-gateway
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000001
+  - name: identity-server
+    newName: asia-southeast2-docker.pkg.dev/DEV_PROJECT_ID_PLACEHOLDER/kelolakelas-backend/identity-server
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000002
+  - name: academic-server
+    newName: asia-southeast2-docker.pkg.dev/DEV_PROJECT_ID_PLACEHOLDER/kelolakelas-backend/academic-server
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000003
+  - name: billing-server
+    newName: asia-southeast2-docker.pkg.dev/DEV_PROJECT_ID_PLACEHOLDER/kelolakelas-backend/billing-server
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000004
+  - name: chat-server
+    newName: asia-southeast2-docker.pkg.dev/DEV_PROJECT_ID_PLACEHOLDER/kelolakelas-backend/chat-server
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000005
+  - name: kel-db
+    newName: asia-southeast2-docker.pkg.dev/DEV_PROJECT_ID_PLACEHOLDER/kelolakelas-backend/kel-db
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000006
+  - name: cloudflare/cloudflared
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000007
+
+patches:
+  - path: delete-gateway-alb.yaml
+  - path: configmap-patches.yaml
+  - path: service-account-patches.yaml
+  - path: secret-provider-patches.yaml
+  - target:
+      kind: Namespace
+      name: kelolakelas
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: kelolakelas-dev
+  # Remove Cloud SQL Auth Proxy native sidecar when using external/in-cluster PostgreSQL.
+  - target:
+      kind: Deployment
+      annotationSelector: "kelolakelas.dev/cloudsql-proxy=true"
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/initContainers
+  - target:
+      kind: Job
+      annotationSelector: "kelolakelas.dev/cloudsql-proxy=true"
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/initContainers

@@ -48,6 +48,8 @@ def verify_file(path: pathlib.Path) -> list[str]:
         elif seen_services[svc] != expected:
             errors.append(f"{path.name}: Service {svc} ports {seen_services[svc]} != {expected}")
 
+    is_dev_budget = "cloudflared" in deployments
+
     for name, doc in deployments.items():
         spec = doc["spec"]
         pod_spec = spec["template"]["spec"]
@@ -66,8 +68,9 @@ def verify_file(path: pathlib.Path) -> list[str]:
             csc = c.get("securityContext", {})
             if not csc.get("readOnlyRootFilesystem") or csc.get("allowPrivilegeEscalation") is not False:
                 errors.append(f"{path.name}: Deployment {name}/{c['name']} missing readOnlyRootFilesystem/allowPrivilegeEscalation=false")
-            if c.get("livenessProbe", {}).get("httpGet", {}).get("path") != "/health":
-                errors.append(f"{path.name}: Deployment {name}/{c['name']} livenessProbe must target /health")
+            expected_liveness = "/ready" if name == "cloudflared" else "/health"
+            if c.get("livenessProbe", {}).get("httpGet", {}).get("path") != expected_liveness:
+                errors.append(f"{path.name}: Deployment {name}/{c['name']} livenessProbe must target {expected_liveness}")
             if c.get("readinessProbe", {}).get("httpGet", {}).get("path") != "/ready":
                 errors.append(f"{path.name}: Deployment {name}/{c['name']} readinessProbe must target /ready")
             if name == "kel-identity":
@@ -76,10 +79,13 @@ def verify_file(path: pathlib.Path) -> list[str]:
             if not c.get("resources", {}).get("requests") or not c.get("resources", {}).get("limits"):
                 errors.append(f"{path.name}: Deployment {name}/{c['name']} missing resource requests/limits")
 
-        if name != "kel-gateway":
+        if name not in ("kel-gateway", "cloudflared"):
             inits = {c["name"]: c for c in pod_spec.get("initContainers", [])}
             proxy = inits.get("cloud-sql-proxy")
-            if not proxy or proxy.get("restartPolicy") != "Always":
+            if is_dev_budget:
+                if proxy:
+                    errors.append(f"{path.name}: Deployment {name} must not include cloud-sql-proxy in dev-budget")
+            elif not proxy or proxy.get("restartPolicy") != "Always":
                 errors.append(f"{path.name}: Deployment {name} missing native cloud-sql-proxy sidecar")
 
     expected_jobs = {
@@ -100,7 +106,10 @@ def verify_file(path: pathlib.Path) -> list[str]:
         pod_spec = spec["template"]["spec"]
         inits = {c["name"]: c for c in pod_spec.get("initContainers", [])}
         proxy = inits.get("cloud-sql-proxy")
-        if not proxy or proxy.get("restartPolicy") != "Always":
+        if is_dev_budget:
+            if proxy:
+                errors.append(f"{path.name}: Job {name} must not include cloud-sql-proxy in dev-budget")
+        elif not proxy or proxy.get("restartPolicy") != "Always":
             errors.append(f"{path.name}: Job {name} missing native cloud-sql-proxy sidecar")
         for c in pod_spec.get("containers", []):
             if not DIGEST_RE.search(c.get("image", "")):

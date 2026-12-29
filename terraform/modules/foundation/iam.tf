@@ -9,6 +9,7 @@ locals {
   }
 
   db_client_services = toset(["identity", "academic", "billing", "chat", "db_migrator"])
+  env_short          = var.environment == "production" ? "prod" : (var.environment == "staging" ? "stg" : "dev")
 }
 
 # Dedicated least-privilege node service account (never default Compute SA).
@@ -43,7 +44,7 @@ resource "google_artifact_registry_repository_iam_member" "gke_nodes_pull" {
 resource "google_service_account" "workloads" {
   for_each = local.workload_services
 
-  account_id   = "${each.value.gsa}-${var.environment == "production" ? "prod" : "stg"}"
+  account_id   = "${each.value.gsa}-${local.env_short}"
   display_name = "KelolaKelas ${each.key} workload (${var.environment})"
   project      = var.project_id
 }
@@ -60,7 +61,7 @@ resource "google_service_account_iam_member" "workload_identity" {
 
 # Only DB-backed services and the migrator Job may connect via Cloud SQL Auth Proxy.
 resource "google_project_iam_member" "cloudsql_client" {
-  for_each = local.db_client_services
+  for_each = var.enable_cloudsql_client_iam ? local.db_client_services : toset([])
 
   project = var.project_id
   role    = "roles/cloudsql.client"
@@ -104,7 +105,7 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 
 # CI Image Publisher GSA — strictly Artifact Registry writer on the backend repo.
 resource "google_service_account" "ci_image_publisher" {
-  account_id   = "ci-img-pub-${var.environment == "production" ? "prod" : "stg"}"
+  account_id   = "ci-img-pub-${local.env_short}"
   display_name = "CI Artifact Registry image publisher (${var.environment})"
   project      = var.project_id
 }

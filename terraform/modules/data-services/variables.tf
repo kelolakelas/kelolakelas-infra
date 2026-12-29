@@ -4,12 +4,12 @@ variable "project_id" {
 }
 
 variable "environment" {
-  description = "Environment name (staging or production)."
+  description = "Environment name (dev, staging, or production)."
   type        = string
 
   validation {
-    condition     = contains(["staging", "production"], var.environment)
-    error_message = "environment must be either 'staging' or 'production'."
+    condition     = contains(["dev", "staging", "production"], var.environment)
+    error_message = "environment must be 'dev', 'staging', or 'production'."
   }
 }
 
@@ -25,8 +25,9 @@ variable "vpc_id" {
 }
 
 variable "private_vpc_connection_id" {
-  description = "Private Service Access connection dependency from foundation module."
+  description = "Private Service Access connection dependency from foundation module (nullable when Cloud SQL and Memorystore are disabled)."
   type        = string
+  default     = null
 }
 
 variable "workload_sa_emails" {
@@ -103,4 +104,16 @@ variable "transaction_log_retention_days" {
   description = "PITR transaction log retention days."
   type        = number
   default     = 7
+}
+
+variable "enable_cloud_sql" {
+  description = "Provision managed Cloud SQL PostgreSQL instance (set false on dev-budget to use external/in-cluster DB)."
+  type        = bool
+  default     = true
+}
+
+variable "enable_memorystore_redis" {
+  description = "Provision managed Memorystore Redis instance (set false on dev-budget to use external/in-cluster Redis)."
+  type        = bool
+  default     = true
 }

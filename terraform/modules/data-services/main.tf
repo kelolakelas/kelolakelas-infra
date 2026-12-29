@@ -55,6 +55,8 @@ locals {
 
 # Cloud SQL PostgreSQL (private IP only, encrypted-only, PITR, deletion protection).
 resource "google_sql_database_instance" "postgres" {
+  count = var.enable_cloud_sql ? 1 : 0
+
   name                = "${local.name_prefix}-pg"
   project             = var.project_id
   region              = var.region
@@ -123,11 +125,11 @@ resource "google_sql_database_instance" "postgres" {
 }
 
 resource "google_sql_database" "services" {
-  for_each = toset(local.databases)
+  for_each = var.enable_cloud_sql ? toset(local.databases) : toset([])
 
   name     = each.value
   project  = var.project_id
-  instance = google_sql_database_instance.postgres.name
+  instance = google_sql_database_instance.postgres[0].name
 
   lifecycle {
     prevent_destroy = true
@@ -136,6 +138,8 @@ resource "google_sql_database" "services" {
 
 # Memorystore Redis (private VPC via Private Service Access, AUTH + in-transit TLS).
 resource "google_redis_instance" "cache" {
+  count = var.enable_memorystore_redis ? 1 : 0
+
   name                    = "${local.name_prefix}-redis"
   project                 = var.project_id
   region                  = var.region

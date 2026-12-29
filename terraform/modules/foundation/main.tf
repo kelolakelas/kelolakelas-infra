@@ -1,5 +1,7 @@
 locals {
-  name_prefix = "kelolakelas-${var.environment}"
+  name_prefix      = "kelolakelas-${var.environment}"
+  cluster_location = coalesce(var.cluster_location, var.region)
+  is_zonal_cluster = length(regexall("^[a-z]+-[a-z]+[0-9]+-[a-z]$", local.cluster_location)) > 0
 
   required_apis = [
     "artifactregistry.googleapis.com",
@@ -56,6 +58,8 @@ resource "google_compute_subnetwork" "gke" {
 
 # Required for Regional External Application Load Balancer / GKE Gateway API.
 resource "google_compute_subnetwork" "proxy_only" {
+  count = var.enable_proxy_only_subnet ? 1 : 0
+
   name          = "${local.name_prefix}-proxy-only"
   project       = var.project_id
   region        = var.region
@@ -67,6 +71,8 @@ resource "google_compute_subnetwork" "proxy_only" {
 
 # Private Service Access for Cloud SQL and Memorystore Redis.
 resource "google_compute_global_address" "psa_range" {
+  count = var.enable_private_service_access ? 1 : 0
+
   name          = "${local.name_prefix}-psa-range"
   project       = var.project_id
   purpose       = "VPC_PEERING"
@@ -80,15 +86,19 @@ resource "google_compute_global_address" "psa_range" {
 }
 
 resource "google_service_networking_connection" "private_vpc_connection" {
+  count = var.enable_private_service_access ? 1 : 0
+
   network                 = google_compute_network.vpc.id
   service                 = "servicenetworking.googleapis.com"
-  reserved_peering_ranges = [google_compute_global_address.psa_range.name]
+  reserved_peering_ranges = [google_compute_global_address.psa_range[0].name]
 
   depends_on = [google_project_service.apis]
 }
 
 # Cloud Router + Cloud NAT for outbound HTTPS from private GKE nodes (Duitku, Resend, Maps, Image pulls).
 resource "google_compute_router" "nat_router" {
+  count = var.enable_private_nodes ? 1 : 0
+
   name    = "${local.name_prefix}-router"
   project = var.project_id
   region  = var.region
@@ -96,9 +106,11 @@ resource "google_compute_router" "nat_router" {
 }
 
 resource "google_compute_router_nat" "nat" {
+  count = var.enable_private_nodes ? 1 : 0
+
   name                               = "${local.name_prefix}-nat"
   project                            = var.project_id
-  router                             = google_compute_router.nat_router.name
+  router                             = google_compute_router.nat_router[0].name
   region                             = var.region
   nat_ip_allocate_option             = "AUTO_ONLY"
   source_subnetwork_ip_ranges_to_nat = "LIST_OF_SUBNETWORKS"
@@ -118,14 +130,14 @@ resource "google_compute_router_nat" "nat" {
 resource "google_container_cluster" "primary" {
   name     = "${local.name_prefix}-gke"
   project  = var.project_id
-  location = var.region
+  location = local.cluster_location
 
   network    = google_compute_network.vpc.id
   subnetwork = google_compute_subnetwork.gke.id
 
   remove_default_node_pool = true
   initial_node_count       = 1
-  node_locations           = var.node_locations
+  node_locations           = local.is_zonal_cluster ? null : var.node_locations
   deletion_protection      = var.deletion_protection
   networking_mode          = "VPC_NATIVE"
 
@@ -138,10 +150,13 @@ resource "google_container_cluster" "primary" {
     services_secondary_range_name = "gke-services"
   }
 
-  private_cluster_config {
-    enable_private_nodes    = true
-    enable_private_endpoint = false
-    master_ipv4_cidr_block  = var.master_ipv4_cidr_block
+  dynamic "private_cluster_config" {
+    for_each = var.enable_private_nodes ? [1] : []
+    content {
+      enable_private_nodes    = true
+      enable_private_endpoint = false
+      master_ipv4_cidr_block  = var.master_ipv4_cidr_block
+    }
   }
 
   dynamic "master_authorized_networks_config" {
@@ -161,8 +176,11 @@ resource "google_container_cluster" "primary" {
     workload_pool = "${var.project_id}.svc.id.goog"
   }
 
-  gateway_api_config {
-    channel = "CHANNEL_STANDARD"
+  dynamic "gateway_api_config" {
+    for_each = var.enable_gateway_api ? [1] : []
+    content {
+      channel = "CHANNEL_STANDARD"
+    }
   }
 
   secret_manager_config {
@@ -193,7 +211,7 @@ resource "google_container_cluster" "primary" {
   monitoring_config {
     enable_components = ["SYSTEM_COMPONENTS"]
     managed_prometheus {
-      enabled = true
+      enabled = var.enable_managed_prometheus
     }
   }
 
@@ -211,9 +229,9 @@ resource "google_container_cluster" "primary" {
 resource "google_container_node_pool" "primary_nodes" {
   name           = "${local.name_prefix}-primary-pool"
   project        = var.project_id
-  location       = var.region
+  location       = local.cluster_location
   cluster        = google_container_cluster.primary.name
-  node_locations = var.node_locations
+  node_locations = local.is_zonal_cluster ? null : var.node_locations
 
   initial_node_count = var.node_min_count_per_zone
 
@@ -234,6 +252,7 @@ resource "google_container_node_pool" "primary_nodes" {
 
   node_config {
     machine_type    = var.node_machine_type
+    spot            = var.node_spot
     disk_size_gb    = var.node_disk_size_gb
     disk_type       = "pd-balanced"
     service_account = google_service_account.gke_nodes.email

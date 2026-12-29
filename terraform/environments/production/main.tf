@@ -44,3 +44,13 @@ module "data_services" {
   backup_retention_days          = 30
   transaction_log_retention_days = 7
 }
+
+module "ingress" {
+  source = "../../modules/ingress"
+
+  project_id    = var.project_id
+  environment   = "production"
+  region        = var.region
+  api_hostname  = var.api_hostname
+  dns_zone_name = var.dns_zone_name
+}

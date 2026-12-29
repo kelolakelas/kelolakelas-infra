@@ -33,3 +33,31 @@ output "ci_staging_deployer_sa_email" {
 output "workload_sa_emails" {
   value = module.foundation.workload_sa_emails
 }
+
+output "cloudsql_instance_name" {
+  value = module.data_services.cloudsql_instance_name
+}
+
+output "cloudsql_connection_name" {
+  value = module.data_services.cloudsql_connection_name
+}
+
+output "cloudsql_private_ip" {
+  value = module.data_services.cloudsql_private_ip
+}
+
+output "cloudsql_databases" {
+  value = module.data_services.cloudsql_databases
+}
+
+output "redis_host" {
+  value = module.data_services.redis_host
+}
+
+output "redis_port" {
+  value = module.data_services.redis_port
+}
+
+output "secret_ids" {
+  value = module.data_services.secret_ids
+}

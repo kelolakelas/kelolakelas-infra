@@ -19,3 +19,28 @@ module "foundation" {
 
   master_authorized_networks = var.master_authorized_networks
 }
+
+module "data_services" {
+  source = "../../modules/data-services"
+
+  project_id                = var.project_id
+  environment               = "production"
+  region                    = var.region
+  vpc_id                    = module.foundation.vpc_id
+  private_vpc_connection_id = module.foundation.private_vpc_connection_id
+  workload_sa_emails        = module.foundation.workload_sa_emails
+
+  db_version           = "POSTGRES_17"
+  db_tier              = "db-custom-4-15360"
+  db_availability_type = "REGIONAL"
+  db_disk_size_gb      = 50
+  db_max_connections   = 2000
+
+  redis_tier           = "STANDARD_HA"
+  redis_memory_size_gb = 2
+  redis_version        = "REDIS_7_2"
+
+  deletion_protection            = true
+  backup_retention_days          = 30
+  transaction_log_retention_days = 7
+}

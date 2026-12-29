@@ -1,0 +1,59 @@
+-- KelolaKelas Cloud SQL Role Separation Template (KEL-286 / KEL-291)
+-- Execute out-of-band per database via Cloud SQL Auth Proxy using the admin role.
+-- Replace password placeholders using a secret manager flow; NEVER commit real passwords.
+--
+-- Separation of duties:
+--   *_migrator : DDL + pgcrypto + schema_migrations ownership for kel-db Jobs only
+--   *_app      : DML only (SELECT, INSERT, UPDATE, DELETE) + sequence usage; NO DDL
+
+-- === kelolakelas_identity ===
+-- CREATE ROLE identity_migrator WITH LOGIN PASSWORD '<from-secret-manager>';
+-- CREATE ROLE identity_app      WITH LOGIN PASSWORD '<from-secret-manager>';
+-- \c kelolakelas_identity
+-- REVOKE ALL ON DATABASE kelolakelas_identity FROM PUBLIC;
+-- GRANT CONNECT ON DATABASE kelolakelas_identity TO identity_migrator, identity_app;
+-- GRANT ALL ON SCHEMA public TO identity_migrator;
+-- GRANT USAGE ON SCHEMA public TO identity_app;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE identity_migrator IN SCHEMA public
+--   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO identity_app;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE identity_migrator IN SCHEMA public
+--   GRANT USAGE, SELECT ON SEQUENCES TO identity_app;
+
+-- === kelolakelas_academic ===
+-- CREATE ROLE academic_migrator WITH LOGIN PASSWORD '<from-secret-manager>';
+-- CREATE ROLE academic_app      WITH LOGIN PASSWORD '<from-secret-manager>';
+-- \c kelolakelas_academic
+-- REVOKE ALL ON DATABASE kelolakelas_academic FROM PUBLIC;
+-- GRANT CONNECT ON DATABASE kelolakelas_academic TO academic_migrator, academic_app;
+-- GRANT ALL ON SCHEMA public TO academic_migrator;
+-- GRANT USAGE ON SCHEMA public TO academic_app;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE academic_migrator IN SCHEMA public
+--   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO academic_app;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE academic_migrator IN SCHEMA public
+--   GRANT USAGE, SELECT ON SEQUENCES TO academic_app;
+
+-- === kelolakelas_billing ===
+-- CREATE ROLE billing_migrator WITH LOGIN PASSWORD '<from-secret-manager>';
+-- CREATE ROLE billing_app      WITH LOGIN PASSWORD '<from-secret-manager>';
+-- \c kelolakelas_billing
+-- REVOKE ALL ON DATABASE kelolakelas_billing FROM PUBLIC;
+-- GRANT CONNECT ON DATABASE kelolakelas_billing TO billing_migrator, billing_app;
+-- GRANT ALL ON SCHEMA public TO billing_migrator;
+-- GRANT USAGE ON SCHEMA public TO billing_app;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE billing_migrator IN SCHEMA public
+--   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO billing_app;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE billing_migrator IN SCHEMA public
+--   GRANT USAGE, SELECT ON SEQUENCES TO billing_app;
+
+-- === kelolakelas_chat ===
+-- CREATE ROLE chat_migrator WITH LOGIN PASSWORD '<from-secret-manager>';
+-- CREATE ROLE chat_app      WITH LOGIN PASSWORD '<from-secret-manager>';
+-- \c kelolakelas_chat
+-- REVOKE ALL ON DATABASE kelolakelas_chat FROM PUBLIC;
+-- GRANT CONNECT ON DATABASE kelolakelas_chat TO chat_migrator, chat_app;
+-- GRANT ALL ON SCHEMA public TO chat_migrator;
+-- GRANT USAGE ON SCHEMA public TO chat_app;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE chat_migrator IN SCHEMA public
+--   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO chat_app;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE chat_migrator IN SCHEMA public
+--   GRANT USAGE, SELECT ON SEQUENCES TO chat_app;

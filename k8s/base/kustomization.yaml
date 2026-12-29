@@ -9,10 +9,13 @@ resources:
   - network-policies/network-policies.yaml
   - gateway/gateway.yaml
   - identity/identity.yaml
-  - academic/academic.yaml
-  - billing/billing.yaml
+  - academic/deployment-api.yaml
+  - academic/deployment-worker.yaml
+  - billing/deployment-api.yaml
+  - billing/deployment-worker.yaml
   - chat/chat.yaml
   - jobs/jobs.yaml
+  - pdb/pdbs.yaml
 
 components:
   - components/cloud-sql-proxy

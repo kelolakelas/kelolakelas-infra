@@ -1,0 +1,41 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kel-gateway-pdb
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kel-gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kel-identity-pdb
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kel-identity
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kel-academic-api-pdb
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kel-academic
+      kelolakelas.dev/role: api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kel-billing-api-pdb
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kel-billing
+      kelolakelas.dev/role: api

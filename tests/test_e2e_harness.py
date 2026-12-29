@@ -1,0 +1,64 @@
+"""Offline tests for KEL-296 E2E and single-owner pod verification harnesses."""
+from __future__ import annotations
+
+import pathlib
+import sys
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "ops" / "verification"))
+
+import e2e_staging  # noqa: E402
+import ws_rollout_check  # noqa: E402
+
+
+class VerificationHarnessTest(unittest.TestCase):
+    def test_e2e_suite_with_mock_http(self) -> None:
+        calls: list[tuple[str, str]] = []
+
+        def fake_http(method, url, payload=None, headers=None):
+            calls.append((method, url))
+            if url.endswith("/health") or url.endswith("/ready"):
+                return e2e_staging.HttpResponse(200, {"status": "healthy"})
+            if url.endswith("/api/v1/billing/wallets"):
+                auth = (headers or {}).get("Authorization", "")
+                if "creator" in auth:
+                    return e2e_staging.HttpResponse(200, {"data": {}})
+                if "teacher" in auth:
+                    return e2e_staging.HttpResponse(403, {"status": "error"})
+                return e2e_staging.HttpResponse(401, {"status": "error"})
+            if url.endswith("/api/v1/billing/webhooks/duitku"):
+                return e2e_staging.HttpResponse(200, {"ok": True})
+            return e2e_staging.HttpResponse(404, {})
+
+        results = e2e_staging.run_suite(
+            base_url="https://staging-api.example.invalid",
+            http_fn=fake_http,
+            creator_token="creator-jwt",
+            teacher_token="teacher-jwt",
+            duitku_merchant="D0001",
+            duitku_api_key="sandbox-key",
+            replay_order_id="ORD-1",
+            replay_amount="50000",
+        )
+        self.assertTrue(all(r.passed for r in results), results)
+        self.assertEqual(len(results), 6)
+
+    def test_single_owner_pod_check_flags_duplicates(self) -> None:
+        errs = ws_rollout_check.evaluate_pod_counts(
+            {
+                "app.kubernetes.io/name=kel-billing,kelolakelas.dev/role=worker": [
+                    {"metadata": {"name": "w-1"}, "status": {"phase": "Running"}},
+                    {"metadata": {"name": "w-2"}, "status": {"phase": "Pending"}},
+                ],
+                "app.kubernetes.io/name=kel-chat": [
+                    {"metadata": {"name": "c-1"}, "status": {"phase": "Running"}},
+                ],
+            }
+        )
+        self.assertEqual(len(errs), 1)
+        self.assertIn("kel-billing", errs[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

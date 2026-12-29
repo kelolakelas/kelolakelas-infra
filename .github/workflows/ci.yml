@@ -37,6 +37,9 @@ jobs:
       - name: Run static secret hygiene check
         run: python3 -B scripts/check_secrets.py
 
+      - name: Validate PostgreSQL connection pool budget
+        run: python3 -B scripts/validate_pool_budget.py
+
       - name: Install pinned Terraform 1.10.5
         uses: hashicorp/setup-terraform@v3
         with:
@@ -55,4 +58,11 @@ jobs:
             echo "=== Validating ${dir} ==="
             terraform -chdir="${dir}" init -backend=false -input=false
             terraform -chdir="${dir}" validate
+          done
+
+      - name: Render Kubernetes overlays with kubectl kustomize
+        run: |
+          for env in staging production; do
+            echo "=== Rendering k8s/overlays/${env} ==="
+            kubectl kustomize "k8s/overlays/${env}" > "/tmp/rendered-${env}.yaml"
           done

@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kel-gateway-config
+data:
+  APP_URL: "https://app.example.invalid"
+  REDIS_HOST: "PROD_REDIS_HOST_PLACEHOLDER"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kel-identity-config
+data:
+  APP_URL: "https://app.example.invalid"
+  REDIS_HOST: "PROD_REDIS_HOST_PLACEHOLDER"
+  RESEND_FROM_EMAIL: "noreply@example.invalid"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kel-academic-config
+data:
+  RESEND_FROM_EMAIL: "noreply@example.invalid"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kel-billing-config
+data:
+  RESEND_FROM_EMAIL: "billing@example.invalid"
+  DUITKU_API_BASE_URL: "https://passport.duitku.com/webapi/api/merchant"
+  DUITKU_CALLBACK_URL: "https://api.example.invalid/api/v1/billing/webhooks/duitku"
+  DUITKU_RETURN_URL: "https://app.example.invalid/checkout/status"

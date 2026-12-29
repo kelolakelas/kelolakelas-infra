@@ -1,0 +1,97 @@
+name: Release Staging GKE
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: "Path to immutable digest manifest"
+        required: true
+        type: string
+        default: "releases/staging/digests.yaml"
+      bootstrap_seed:
+        description: "Run Identity bootstrap seed after migrations (first-time DB only)"
+        required: false
+        type: boolean
+        default: false
+      dry_run:
+        description: "Validate and emit release plan without touching GKE"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+# Prevent two staging releases from ever running concurrently.
+concurrency:
+  group: release-gke-staging
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release-staging
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Dry-run staging release plan
+        if: inputs.dry_run
+        run: |
+          python3 -B scripts/release_staging.py \
+            --manifest "${{ inputs.manifest }}" \
+            --overlay k8s/overlays/staging \
+            --dry-run \
+            ${{ inputs.bootstrap_seed && '--bootstrap-seed' || '' }} \
+            --audit-out /tmp/audit-staging-dryrun.json
+
+      - name: Verify live GCP variables for staging release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          GCP_STAGING_DEPLOYER_SA: ${{ vars.GCP_STAGING_DEPLOYER_SA }}
+          GKE_CLUSTER_NAME: ${{ vars.GKE_STAGING_CLUSTER_NAME }}
+          GKE_CLUSTER_LOCATION: ${{ vars.GKE_STAGING_CLUSTER_LOCATION }}
+        run: |
+          for v in GCP_WIF_PROVIDER GCP_STAGING_DEPLOYER_SA GKE_CLUSTER_NAME GKE_CLUSTER_LOCATION; do
+            if [ -z "${!v}" ]; then
+              echo "ERROR: Variable ${v} is required for live staging release." >&2
+              exit 1
+            fi
+          done
+
+      - name: Authenticate to Google Cloud via WIF
+        if: ${{ !inputs.dry_run }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_STAGING_DEPLOYER_SA }}
+
+      - name: Get GKE credentials
+        if: ${{ !inputs.dry_run }}
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ vars.GKE_STAGING_CLUSTER_NAME }}
+          location: ${{ vars.GKE_STAGING_CLUSTER_LOCATION }}
+
+      - name: Execute staging release (migrations before rollout)
+        if: ${{ !inputs.dry_run }}
+        run: |
+          python3 -B scripts/release_staging.py \
+            --manifest "${{ inputs.manifest }}" \
+            --overlay k8s/overlays/staging \
+            ${{ inputs.bootstrap_seed && '--bootstrap-seed' || '' }} \
+            --audit-out /tmp/audit-staging-release.json
+
+      - name: Upload release audit record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-audit-${{ github.run_id }}
+          path: /tmp/audit-staging-*.json
+          if-no-files-found: warn

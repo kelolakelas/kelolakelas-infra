@@ -16,6 +16,7 @@ resources:
   - chat/chat.yaml
   - jobs/jobs.yaml
   - pdb/pdbs.yaml
+  - ingress/gateway-api.yaml
 
 components:
   - components/cloud-sql-proxy

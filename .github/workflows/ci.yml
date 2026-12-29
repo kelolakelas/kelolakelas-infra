@@ -72,6 +72,7 @@ jobs:
           python3 -m pip install --quiet pyyaml
           python3 -B scripts/verify_manifests.py /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
           python3 -B scripts/verify_worker_isolation.py /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
+          python3 -B scripts/verify_ingress_exposure.py /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
 
       - name: Validate rendered Kubernetes manifests with kubeconform
         run: |

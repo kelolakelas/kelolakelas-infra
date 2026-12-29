@@ -47,3 +47,15 @@ variable "k8s_namespace" {
   type        = string
   default     = "kelolakelas-staging"
 }
+
+variable "api_hostname" {
+  description = "Public HTTPS/WSS API hostname for staging (leave empty until domain is assigned)."
+  type        = string
+  default     = ""
+}
+
+variable "dns_zone_name" {
+  description = "Optional Cloud DNS managed zone name for automatic staging DNS records."
+  type        = string
+  default     = ""
+}

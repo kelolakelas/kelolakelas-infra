@@ -61,3 +61,15 @@ output "redis_port" {
 output "secret_ids" {
   value = module.data_services.secret_ids
 }
+
+output "gateway_static_ip_name" {
+  value = module.ingress.gateway_static_ip_name
+}
+
+output "gateway_static_ip_address" {
+  value = module.ingress.gateway_static_ip_address
+}
+
+output "certificate_id" {
+  value = module.ingress.certificate_id
+}

@@ -1,0 +1,93 @@
+# Right-size CPU requests for the single e2-standard-2 Spot node in dev-budget
+# so cloudflared, rolling updates, and migration Jobs retain scheduling headroom.
+# Memory requests and CPU/memory limits remain inherited from base.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kel-identity
+spec:
+  template:
+    spec:
+      containers:
+        - name: identity-server
+          resources:
+            requests:
+              cpu: 50m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kel-academic-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: academic-server
+          resources:
+            requests:
+              cpu: 50m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kel-billing-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: billing-server
+          resources:
+            requests:
+              cpu: 50m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kel-academic-worker
+spec:
+  template:
+    spec:
+      containers:
+        - name: academic-server
+          resources:
+            requests:
+              cpu: 25m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kel-billing-worker
+spec:
+  template:
+    spec:
+      containers:
+        - name: billing-server
+          resources:
+            requests:
+              cpu: 25m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kel-chat
+spec:
+  template:
+    spec:
+      containers:
+        - name: chat-server
+          resources:
+            requests:
+              cpu: 25m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kel-gateway
+spec:
+  template:
+    spec:
+      containers:
+        - name: kel-gateway
+          resources:
+            requests:
+              cpu: 25m

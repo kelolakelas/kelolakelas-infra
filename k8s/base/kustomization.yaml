@@ -6,6 +6,7 @@ resources:
   - service-accounts/service-accounts.yaml
   - config/configmaps.yaml
   - secrets/secret-provider-classes.yaml
+  - secrets/csi-secret-sync-rbac.yaml
   - network-policies/network-policies.yaml
   - gateway/gateway.yaml
   - identity/identity.yaml

@@ -2,10 +2,15 @@
 """Validate rendered Kustomize manifests against KEL-292 security and runtime invariants."""
 from __future__ import annotations
 
+import ipaddress
 import pathlib
 import re
 import sys
 import yaml
+
+CSI_SECRET_SYNC_NAME = "secrets-store-csi-driver-gke-secret-sync"
+CSI_SECRET_SYNC_VERBS = {"get", "list", "watch", "create", "patch", "update", "delete"}
+NODE_LOCAL_DNS_CIDR = "169.254.20.10/32"
 
 DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{64}$")
 
@@ -28,6 +33,9 @@ def verify_file(path: pathlib.Path) -> list[str]:
     seen_services: dict[str, set[int]] = {}
     deployments: dict[str, dict] = {}
     jobs: dict[str, dict] = {}
+    cluster_roles: dict[str, dict] = {}
+    cluster_role_bindings: dict[str, dict] = {}
+    network_policies: dict[str, dict] = {}
 
     for doc in docs:
         kind = doc.get("kind")
@@ -41,6 +49,73 @@ def verify_file(path: pathlib.Path) -> list[str]:
             deployments[name] = doc
         elif kind == "Job":
             jobs[name] = doc
+        elif kind == "ClusterRole":
+            cluster_roles[name] = doc
+        elif kind == "ClusterRoleBinding":
+            cluster_role_bindings[name] = doc
+        elif kind == "NetworkPolicy":
+            network_policies[name] = doc
+
+    csi_role = cluster_roles.get(CSI_SECRET_SYNC_NAME)
+    if not csi_role:
+        errors.append(f"{path.name}: missing ClusterRole {CSI_SECRET_SYNC_NAME}")
+    else:
+        has_secret_verbs = any(
+            "" in r.get("apiGroups", [])
+            and "secrets" in r.get("resources", [])
+            and CSI_SECRET_SYNC_VERBS.issubset(set(r.get("verbs", [])))
+            for r in csi_role.get("rules", [])
+        )
+        if not has_secret_verbs:
+            errors.append(f"{path.name}: ClusterRole {CSI_SECRET_SYNC_NAME} missing required secrets verbs")
+
+    csi_binding = cluster_role_bindings.get(CSI_SECRET_SYNC_NAME)
+    if not csi_binding:
+        errors.append(f"{path.name}: missing ClusterRoleBinding {CSI_SECRET_SYNC_NAME}")
+    else:
+        role_ref = csi_binding.get("roleRef", {})
+        if role_ref.get("kind") != "ClusterRole" or role_ref.get("name") != CSI_SECRET_SYNC_NAME:
+            errors.append(f"{path.name}: ClusterRoleBinding {CSI_SECRET_SYNC_NAME} must reference ClusterRole {CSI_SECRET_SYNC_NAME}")
+        has_subject = any(
+            s.get("kind") == "ServiceAccount"
+            and s.get("name") == "secrets-store-csi-driver-gke"
+            and s.get("namespace") == "kube-system"
+            for s in csi_binding.get("subjects", [])
+        )
+        if not has_subject:
+            errors.append(f"{path.name}: ClusterRoleBinding {CSI_SECRET_SYNC_NAME} must bind kube-system/secrets-store-csi-driver-gke")
+
+    dns_policy = network_policies.get("allow-dns-egress")
+    if not dns_policy:
+        errors.append(f"{path.name}: missing NetworkPolicy allow-dns-egress")
+    else:
+        egress_rules = dns_policy.get("spec", {}).get("egress", [])
+        to_entries = egress_rules[0].get("to", []) if egress_rules else []
+        has_kube_system = any(
+            entry.get("namespaceSelector", {}).get("matchLabels", {}).get("kubernetes.io/metadata.name") == "kube-system"
+            for entry in to_entries
+        )
+        ip_cidrs = [
+            entry.get("ipBlock", {}).get("cidr", "")
+            for entry in to_entries
+            if "ipBlock" in entry
+        ]
+        kube_dns_slash32 = []
+        for cidr in ip_cidrs:
+            if cidr == NODE_LOCAL_DNS_CIDR:
+                continue
+            try:
+                net = ipaddress.ip_network(cidr, strict=False)
+                if net.version == 4 and net.prefixlen == 32:
+                    kube_dns_slash32.append(cidr)
+            except ValueError:
+                errors.append(f"{path.name}: allow-dns-egress has invalid ipBlock cidr {cidr!r}")
+        if not has_kube_system:
+            errors.append(f"{path.name}: allow-dns-egress must keep kube-system namespaceSelector")
+        if NODE_LOCAL_DNS_CIDR not in ip_cidrs:
+            errors.append(f"{path.name}: allow-dns-egress must include NodeLocal DNSCache ipBlock {NODE_LOCAL_DNS_CIDR}")
+        if not kube_dns_slash32:
+            errors.append(f"{path.name}: allow-dns-egress must include environment kube-dns /32 ipBlock")
 
     for svc, expected in EXPECTED_PORTS.items():
         if svc not in seen_services:

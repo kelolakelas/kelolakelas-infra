@@ -19,6 +19,16 @@ def sample_docs() -> list[dict]:
     docs = [
         {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": "kelolakelas-staging"}},
         {"apiVersion": "v1", "kind": "Service", "metadata": {"name": "kel-gateway"}},
+        {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "metadata": {"name": "secrets-store-csi-driver-gke-secret-sync"},
+        },
+        {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRoleBinding",
+            "metadata": {"name": "secrets-store-csi-driver-gke-secret-sync"},
+        },
     ]
     for name in (
         "kel-db-migrate-identity",
@@ -88,6 +98,7 @@ class ReleaseStagingTest(unittest.TestCase):
             self.manifest, sample_docs(), runner, bootstrap_seed=True, run_suffix="r1"
         )
         self.assertEqual(audit["status"], "dry_run_ok")
+        self.assertEqual(audit["stages"][0]["objects"], 4)
         stage_names = [s["stage"] for s in audit["stages"]]
         self.assertEqual(
             stage_names,

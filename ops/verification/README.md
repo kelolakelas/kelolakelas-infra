@@ -1,17 +1,17 @@
-# Staging E2E & WebSocket Rollout Verification (`KEL-296`)
+# Production E2E & WebSocket Rollout Verification (`KEL-296`)
 
-Run **first** in the Wave 7 staging slot (while the cluster is healthy and before `KEL-297` load/fault injection or `KEL-298` rollback drills).
+Run against the single `production` environment (`kelolakelas-prod` / `https://api.kelolakelas.com`).
 
 ## Commands
 
 ```bash
-export STAGING_BASE_URL="https://<staging-api-hostname>"
+export STAGING_BASE_URL="https://api.kelolakelas.com"
 export STAGING_CREATOR_TOKEN="<ephemeral-creator-jwt>"
 export STAGING_TEACHER_TOKEN="<ephemeral-teacher-jwt>"
-python3 -B ops/verification/e2e_staging.py
+python3 -B ops/verification/e2e_production.py
 
 # During pod replacement/rollout of chat or workers:
-python3 -B ops/verification/ws_rollout_check.py --namespace kelolakelas-staging
+python3 -B ops/verification/ws_rollout_check.py --namespace kelolakelas-prod
 ```
 
 ## Optional Duitku Sandbox Replay Check

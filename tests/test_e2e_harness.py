@@ -8,7 +8,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ops" / "verification"))
 
-import e2e_staging  # noqa: E402
+import e2e_production  # noqa: E402
 import ws_rollout_check  # noqa: E402
 
 
@@ -19,19 +19,19 @@ class VerificationHarnessTest(unittest.TestCase):
         def fake_http(method, url, payload=None, headers=None):
             calls.append((method, url))
             if url.endswith("/health") or url.endswith("/ready"):
-                return e2e_staging.HttpResponse(200, {"status": "healthy"})
+                return e2e_production.HttpResponse(200, {"status": "healthy"})
             if url.endswith("/api/v1/billing/wallets"):
                 auth = (headers or {}).get("Authorization", "")
                 if "creator" in auth:
-                    return e2e_staging.HttpResponse(200, {"data": {}})
+                    return e2e_production.HttpResponse(200, {"data": {}})
                 if "teacher" in auth:
-                    return e2e_staging.HttpResponse(403, {"status": "error"})
-                return e2e_staging.HttpResponse(401, {"status": "error"})
+                    return e2e_production.HttpResponse(403, {"status": "error"})
+                return e2e_production.HttpResponse(401, {"status": "error"})
             if url.endswith("/api/v1/billing/webhooks/duitku"):
-                return e2e_staging.HttpResponse(200, {"ok": True})
-            return e2e_staging.HttpResponse(404, {})
+                return e2e_production.HttpResponse(200, {"ok": True})
+            return e2e_production.HttpResponse(404, {})
 
-        results = e2e_staging.run_suite(
+        results = e2e_production.run_suite(
             base_url="https://api.example.invalid",
             http_fn=fake_http,
             creator_token="creator-jwt",

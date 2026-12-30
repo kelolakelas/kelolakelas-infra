@@ -4,12 +4,12 @@ variable "project_id" {
 }
 
 variable "environment" {
-  description = "Environment name (dev, staging, or production)."
+  description = "Environment name (production)."
   type        = string
 
   validation {
-    condition     = contains(["dev", "staging", "production"], var.environment)
-    error_message = "environment must be 'dev', 'staging', or 'production'."
+    condition     = contains(["production"], var.environment)
+    error_message = "environment must be 'production'."
   }
 }
 
@@ -26,7 +26,7 @@ variable "region" {
 }
 
 variable "node_locations" {
-  description = "Zones in the region for GKE Standard node pools (single zone reduces staging cost; 3 zones for production HA)."
+  description = "Zones in the region for GKE Standard node pools (single zone reduces cost; 3 zones for regional HA)."
   type        = list(string)
   default     = ["asia-southeast2-a"]
 }
@@ -124,7 +124,7 @@ variable "image_publisher_repositories" {
 }
 
 variable "deployer_repository" {
-  description = "Repository (owner/name) permitted to run Terraform staging plans and staging GKE releases via OIDC."
+  description = "Repository (owner/name) permitted to run Terraform plans and GKE releases via OIDC."
   type        = string
   default     = "kelolakelas/kelolakelas-infra"
 }
@@ -148,13 +148,13 @@ variable "psa_prefix_length" {
 }
 
 variable "node_spot" {
-  description = "Provision primary node pool VMs as Spot instances (recommended only for dev-budget)."
+  description = "Provision primary node pool VMs as Spot instances (budget profile)."
   type        = bool
   default     = false
 }
 
 variable "enable_private_nodes" {
-  description = "Enable private GKE nodes with Cloud Router + Cloud NAT. Set false on dev-budget to avoid Cloud NAT charges."
+  description = "Enable private GKE nodes with Cloud Router + Cloud NAT. Set false in the budget profile to avoid Cloud NAT charges."
   type        = bool
   default     = true
 }

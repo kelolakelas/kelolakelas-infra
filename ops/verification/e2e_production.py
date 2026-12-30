@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Staging E2E business-flow and idempotency verification harness (KEL-296).
 
-Designed to run against a live GKE staging Gateway HTTPS endpoint using
+Designed to run against the live GKE production Gateway HTTPS endpoint using
 environment-supplied credentials only (never hardcode tokens or sandbox keys).
 """
 from __future__ import annotations
@@ -110,7 +110,7 @@ def run_suite(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run KelolaKelas GKE staging E2E checks.")
+    parser = argparse.ArgumentParser(description="Run KelolaKelas GKE production E2E checks.")
     parser.add_argument("--base-url", default=os.environ.get("STAGING_BASE_URL", ""))
     args = parser.parse_args(argv)
     if not args.base_url:

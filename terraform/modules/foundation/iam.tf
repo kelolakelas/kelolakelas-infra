@@ -9,7 +9,7 @@ locals {
   }
 
   db_client_services = toset(["identity", "academic", "billing", "chat", "db_migrator"])
-  env_short          = var.environment == "production" ? "prod" : (var.environment == "staging" ? "stg" : "dev")
+  env_short          = var.environment == "production" ? "prod" : var.environment
 }
 
 # Dedicated least-privilege node service account (never default Compute SA).
@@ -124,29 +124,4 @@ resource "google_service_account_iam_member" "ci_image_publisher_wif" {
   service_account_id = google_service_account.ci_image_publisher.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github[0].name}/attribute.repository/${each.value}"
-}
-
-# CI Deployer GSA — restricted to staging deployments (never auto-bound for production).
-resource "google_service_account" "ci_deployer" {
-  count = var.environment == "staging" ? 1 : 0
-
-  account_id   = "ci-staging-deployer"
-  display_name = "CI staging GKE deployer"
-  project      = var.project_id
-}
-
-resource "google_project_iam_member" "ci_deployer_gke" {
-  count = var.environment == "staging" ? 1 : 0
-
-  project = var.project_id
-  role    = "roles/container.developer"
-  member  = "serviceAccount:${google_service_account.ci_deployer[0].email}"
-}
-
-resource "google_service_account_iam_member" "ci_deployer_wif" {
-  count = var.environment == "staging" && var.create_wif_pool ? 1 : 0
-
-  service_account_id = google_service_account.ci_deployer[0].name
-  role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github[0].name}/attribute.repository/${var.deployer_repository}"
 }

@@ -21,7 +21,7 @@ module "foundation" {
   enable_cloudsql_client_iam    = false
 
   subnet_cidr            = "10.40.0.0/20"
-  pods_cidr              = "10.50.0.0/14"
+  pods_cidr              = "10.48.0.0/14"
   services_cidr          = "10.54.0.0/20"
   proxy_only_subnet_cidr = "10.60.0.0/23"
   master_ipv4_cidr_block = "172.16.1.0/28"

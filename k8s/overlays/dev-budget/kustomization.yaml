@@ -35,6 +35,17 @@ patches:
   - path: configmap-patches.yaml
   - path: service-account-patches.yaml
   - path: secret-provider-patches.yaml
+  - path: resource-patches.yaml
+  # Allow GKE NodeLocal DNSCache on dev kube-dns Service ClusterIP (10.84.0.0/20).
+  - target:
+      kind: NetworkPolicy
+      name: allow-dns-egress
+    patch: |-
+      - op: add
+        path: /spec/egress/0/to/-
+        value:
+          ipBlock:
+            cidr: 10.84.0.10/32
   - target:
       kind: Namespace
       name: kelolakelas

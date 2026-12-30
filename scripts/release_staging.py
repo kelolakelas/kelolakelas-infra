@@ -32,6 +32,8 @@ ROLLOUT_STAGES = (
 
 CONFIG_KINDS = {
     "Namespace",
+    "ClusterRole",
+    "ClusterRoleBinding",
     "ServiceAccount",
     "ConfigMap",
     "SecretProviderClass",

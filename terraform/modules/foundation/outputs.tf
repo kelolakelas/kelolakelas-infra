@@ -54,11 +54,6 @@ output "ci_image_publisher_sa_email" {
   value       = google_service_account.ci_image_publisher.email
 }
 
-output "ci_staging_deployer_sa_email" {
-  description = "Email of the CI staging deployer GSA (staging only)."
-  value       = var.environment == "staging" ? google_service_account.ci_deployer[0].email : null
-}
-
 output "workload_sa_emails" {
   description = "Map of service key to workload GSA email."
   value       = { for k, sa in google_service_account.workloads : k => sa.email }

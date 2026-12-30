@@ -7,8 +7,8 @@ data:
   # Upstash Redis endpoint host (e.g. <name>.upstash.io). Base ConfigMap enables REDIS_TLS=true.
   REDIS_HOST: "PROD_REDIS_HOST_PLACEHOLDER"
   REDIS_PORT: "6379"
-  # Pod CIDR of production (10.50.0.0/14) where cloudflared forwards requests with CF-Connecting-IP.
-  TRUSTED_PROXY_CIDRS: "10.50.0.0/14"
+  # Pod CIDR of production (10.48.0.0/14) where cloudflared forwards requests with CF-Connecting-IP.
+  TRUSTED_PROXY_CIDRS: "10.48.0.0/14"
   TRUSTED_CLIENT_IP_HEADER: "CF-Connecting-IP"
 ---
 apiVersion: v1
@@ -51,7 +51,8 @@ data:
   DB_SSLMODE: "require"
   DB_MAX_CONNECTIONS: "10"
   RESEND_FROM_EMAIL: "billing@kelolakelas.com"
-  DUITKU_API_BASE_URL: "https://passport.duitku.com/webapi/api/merchant"
+  # Using Duitku Sandbox until live production merchant credentials are activated.
+  DUITKU_API_BASE_URL: "https://sandbox.duitku.com/webapi/api/merchant"
   DUITKU_CALLBACK_URL: "https://api.kelolakelas.com/api/v1/billing/webhooks/duitku"
   DUITKU_RETURN_URL: "https://kelolakelas.com/checkout/status"
 ---

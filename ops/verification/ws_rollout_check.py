@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify single-owner worker/chat pod invariants during GKE staging rollouts (KEL-296)."""
+"""Verify single-owner worker/chat pod invariants during GKE production rollouts (KEL-296)."""
 from __future__ import annotations
 
 import argparse
@@ -42,7 +42,7 @@ def check_cluster(namespace: str, kubectl_bin: str = "kubectl") -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Assert <= 1 active pod for Recreate workers and chat.")
-    parser.add_argument("--namespace", default="kelolakelas-staging")
+    parser.add_argument("--namespace", default="kelolakelas-prod")
     args = parser.parse_args(argv)
     errors = check_cluster(args.namespace)
     if errors:

@@ -169,7 +169,7 @@ spec:
         - protocol: TCP
           port: 443
 ---
-# Billing: ingress from gateway and academic; egress to identity gRPC, academic, Cloud SQL, HTTPS (Duitku, Resend).
+# Billing: ingress from gateway and academic; egress to identity gRPC, academic, chat, Cloud SQL, HTTPS (Duitku, Resend).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -206,13 +206,20 @@ spec:
       ports:
         - protocol: TCP
           port: 8081
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kel-chat
+      ports:
+        - protocol: TCP
+          port: 8083
     - ports:
         - protocol: TCP
           port: 3307
         - protocol: TCP
           port: 443
 ---
-# Chat: ingress from gateway and academic; egress to identity gRPC, academic, Cloud SQL.
+# Chat: ingress from gateway, academic, and billing; egress to identity gRPC, academic, Cloud SQL.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -230,7 +237,7 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: [kel-gateway, kel-academic]
+                values: [kel-gateway, kel-academic, kel-billing]
       ports:
         - protocol: TCP
           port: 8083

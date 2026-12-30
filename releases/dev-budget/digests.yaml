@@ -30,7 +30,7 @@ images:
     commit: "0000000000000000000000000000000000000000"
 
 schema_heads:
-  identity: 17
+  identity: 19
   academic: 1790900007
   billing: 20261006000000
-  chat: 4
+  chat: 5

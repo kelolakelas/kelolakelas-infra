@@ -85,7 +85,22 @@ def run_suite(
         r = http_fn("GET", f"{base}/api/v1/billing/wallets", headers={"Authorization": f"Bearer {teacher_token}"})
         results.append(CheckResult("teacher_wallet_forbidden", r.status == 403, f"HTTP {r.status}"))
 
-    # 4. Idempotent Duitku sandbox callback replay (double POST must stay safe)
+    # 4. Non-destructive read-only smoke checks for Academic and Chat (KEL-319, non-Duitku)
+    catalog = http_fn("GET", f"{base}/api/v1/catalog/classes")
+    results.append(CheckResult("academic_public_catalog", catalog.status == 200, f"HTTP {catalog.status}"))
+
+    if creator_token:
+        conversations = http_fn(
+            "GET",
+            f"{base}/api/v1/chat/conversations",
+            headers={"Authorization": f"Bearer {creator_token}"},
+        )
+        results.append(
+            CheckResult("chat_creator_conversations_read", conversations.status == 200, f"HTTP {conversations.status}")
+        )
+
+    # 5. [DEPRECATED / DEFERRED] Idempotent Duitku sandbox callback replay.
+    # Kept optional pending payment gateway replacement; suite passes cleanly without Duitku env vars.
     if duitku_merchant and duitku_api_key and replay_order_id:
         sig = duitku_signature(duitku_merchant, replay_amount, replay_order_id, duitku_api_key)
         payload = {

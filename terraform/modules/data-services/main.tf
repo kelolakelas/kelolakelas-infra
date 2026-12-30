@@ -186,3 +186,22 @@ resource "google_secret_manager_secret_iam_member" "accessors" {
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${var.workload_sa_emails[each.value.service]}"
 }
+
+# Optional least-privilege rotation IAM for the identity control plane (never project-wide owner).
+resource "google_secret_manager_secret_iam_member" "rotation_version_adder" {
+  for_each = var.enable_secret_rotation_iam ? local.secret_access : {}
+
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.shells[each.key].secret_id
+  role      = "roles/secretmanager.secretVersionAdder"
+  member    = "serviceAccount:${var.workload_sa_emails["identity"]}"
+}
+
+resource "google_secret_manager_secret_iam_member" "rotation_version_manager" {
+  for_each = var.enable_secret_rotation_iam ? local.secret_access : {}
+
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.shells[each.key].secret_id
+  role      = "roles/secretmanager.secretVersionManager"
+  member    = "serviceAccount:${var.workload_sa_emails["identity"]}"
+}

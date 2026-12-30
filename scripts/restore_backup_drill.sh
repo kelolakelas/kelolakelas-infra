@@ -3,9 +3,9 @@
 # Defaults to --dry-run; pass --execute only with an approved GCP project & backup timestamp.
 set -euo pipefail
 
-PROJECT_ID="${GCP_PROJECT_ID:-<staging-project-id>}"
-SOURCE_INSTANCE="${CLOUDSQL_SOURCE_INSTANCE:-kelolakelas-staging-pg}"
-TARGET_INSTANCE="${CLOUDSQL_DRILL_INSTANCE:-kelolakelas-staging-pg-drill-$(date -u +%Y%m%d%H%M)}"
+PROJECT_ID="${GCP_PROJECT_ID:-<production-project-id>}"
+SOURCE_INSTANCE="${CLOUDSQL_SOURCE_INSTANCE:-kelolakelas-production-pg}"
+TARGET_INSTANCE="${CLOUDSQL_DRILL_INSTANCE:-kelolakelas-production-pg-drill-$(date -u +%Y%m%d%H%M)}"
 POINT_IN_TIME="${RESTORE_POINT_IN_TIME:-}"
 EXECUTE=false
 
@@ -44,7 +44,7 @@ echo "Cleanup command after verification:"
 echo "  gcloud sql instances delete $TARGET_INSTANCE --project=$PROJECT_ID"
 
 if [ "$EXECUTE" = "true" ]; then
-  if [ "$PROJECT_ID" = "<staging-project-id>" ]; then
+  if [ "$PROJECT_ID" = "<production-project-id>" ]; then
     echo "ERROR: set GCP_PROJECT_ID before passing --execute" >&2
     exit 1
   fi

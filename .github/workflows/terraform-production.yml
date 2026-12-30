@@ -1,15 +1,15 @@
-name: Terraform Staging
+name: Terraform Production
 
 on:
   pull_request:
     branches: [main]
     paths:
       - "terraform/**"
-      - ".github/workflows/terraform-staging.yml"
+      - ".github/workflows/terraform-production.yml"
   workflow_dispatch:
     inputs:
       action:
-        description: "Terraform action (staging only; never targets production)"
+        description: "Terraform action for production"
         required: true
         type: choice
         default: plan
@@ -22,14 +22,14 @@ permissions:
   id-token: write
 
 concurrency:
-  group: terraform-staging
+  group: terraform-production
   cancel-in-progress: false
 
 jobs:
-  staging:
-    name: staging-${{ inputs.action || 'plan' }}
+  production:
+    name: production-${{ inputs.action || 'plan' }}
     runs-on: ubuntu-latest
-    environment: staging
+    environment: production
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -38,14 +38,14 @@ jobs:
         id: config
         env:
           GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
-          GCP_STAGING_DEPLOYER_SA: ${{ vars.GCP_STAGING_DEPLOYER_SA }}
+          GCP_DEPLOYER_SA: ${{ vars.GCP_DEPLOYER_SA }}
           GCP_TFSTATE_BUCKET: ${{ vars.GCP_TFSTATE_BUCKET }}
-          GCP_STAGING_PROJECT_ID: ${{ vars.GCP_STAGING_PROJECT_ID }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
         run: |
-          if [ -z "$GCP_WIF_PROVIDER" ] || [ -z "$GCP_STAGING_DEPLOYER_SA" ] || [ -z "$GCP_TFSTATE_BUCKET" ] || [ -z "$GCP_STAGING_PROJECT_ID" ]; then
+          if [ -z "$GCP_WIF_PROVIDER" ] || [ -z "$GCP_DEPLOYER_SA" ] || [ -z "$GCP_TFSTATE_BUCKET" ] || [ -z "$GCP_PROJECT_ID" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
             if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-              echo "ERROR: Set GCP_WIF_PROVIDER, GCP_STAGING_DEPLOYER_SA, GCP_TFSTATE_BUCKET, and GCP_STAGING_PROJECT_ID repository/environment variables." >&2
+              echo "ERROR: Set GCP_WIF_PROVIDER, GCP_DEPLOYER_SA, GCP_TFSTATE_BUCKET, and GCP_PROJECT_ID repository/environment variables." >&2
               exit 1
             fi
             echo "Live GCP variables not yet configured; skipping remote plan on PR (offline validate runs in gate)."
@@ -58,7 +58,7 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_STAGING_DEPLOYER_SA }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
 
       - name: Install pinned Terraform 1.10.5
         if: steps.config.outputs.configured == 'true'
@@ -67,18 +67,18 @@ jobs:
           terraform_version: 1.10.5
           terraform_wrapper: false
 
-      - name: Terraform init and plan (staging)
+      - name: Terraform init and plan (production)
         if: steps.config.outputs.configured == 'true'
-        working-directory: terraform/environments/staging
+        working-directory: terraform/environments/production
         env:
-          TF_VAR_project_id: ${{ vars.GCP_STAGING_PROJECT_ID }}
+          TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
         run: |
           terraform init -input=false \
             -backend-config="bucket=${{ vars.GCP_TFSTATE_BUCKET }}" \
-            -backend-config="prefix=kelolakelas/staging"
-          terraform plan -input=false -out=staging.tfplan
+            -backend-config="prefix=kelolakelas/production"
+          terraform plan -input=false -out=production.tfplan
 
-      - name: Terraform apply (staging only, manual dispatch)
+      - name: Terraform apply (production, manual dispatch)
         if: steps.config.outputs.configured == 'true' && github.event_name == 'workflow_dispatch' && inputs.action == 'apply'
-        working-directory: terraform/environments/staging
-        run: terraform apply -input=false -auto-approve staging.tfplan
+        working-directory: terraform/environments/production
+        run: terraform apply -input=false -auto-approve production.tfplan

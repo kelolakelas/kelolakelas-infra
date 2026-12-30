@@ -26,36 +26,6 @@ resource "google_storage_bucket" "tfstate" {
   }
 }
 
-# Restrict dev-budget writers to the dev-budget/ state prefix using IAM Conditions.
-resource "google_storage_bucket_iam_member" "dev_budget_writers" {
-  for_each = toset(var.dev_budget_state_writers)
-
-  bucket = google_storage_bucket.tfstate.name
-  role   = "roles/storage.objectUser"
-  member = each.value
-
-  condition {
-    title       = "dev-budget-state-prefix-only"
-    description = "Allow Terraform state lock/read/write only under kelolakelas/dev-budget/."
-    expression  = "resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.tfstate.name}/objects/kelolakelas/dev-budget/\")"
-  }
-}
-
-# Restrict staging writers to the staging/ state prefix using IAM Conditions.
-resource "google_storage_bucket_iam_member" "staging_writers" {
-  for_each = toset(var.staging_state_writers)
-
-  bucket = google_storage_bucket.tfstate.name
-  role   = "roles/storage.objectUser"
-  member = each.value
-
-  condition {
-    title       = "staging-state-prefix-only"
-    description = "Allow Terraform state lock/read/write only under kelolakelas/staging/."
-    expression  = "resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.tfstate.name}/objects/kelolakelas/staging/\")"
-  }
-}
-
 # Restrict production writers to the production/ state prefix using IAM Conditions.
 resource "google_storage_bucket_iam_member" "production_writers" {
   for_each = toset(var.production_state_writers)
@@ -74,8 +44,6 @@ resource "google_storage_bucket_iam_member" "production_writers" {
 # Bucket metadata read access required by GCS backend operations.
 resource "google_storage_bucket_iam_member" "bucket_viewers" {
   for_each = setunion(
-    toset(var.dev_budget_state_writers),
-    toset(var.staging_state_writers),
     toset(var.production_state_writers),
     toset(var.state_readers),
   )

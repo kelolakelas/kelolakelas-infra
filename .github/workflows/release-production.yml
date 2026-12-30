@@ -1,4 +1,4 @@
-name: Release Staging GKE
+name: Release Production GKE
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
         description: "Path to immutable digest manifest"
         required: true
         type: string
-        default: "releases/staging/digests.yaml"
+        default: "releases/production/digests.yaml"
       bootstrap_seed:
         description: "Run Identity bootstrap seed after migrations (first-time DB only)"
         required: false
@@ -23,16 +23,16 @@ permissions:
   contents: read
   id-token: write
 
-# Prevent two staging releases from ever running concurrently.
+# Prevent two production releases from ever running concurrently.
 concurrency:
-  group: release-gke-staging
+  group: release-gke-production
   cancel-in-progress: false
 
 jobs:
   release:
-    name: release-staging
+    name: release-production
     runs-on: ubuntu-latest
-    environment: staging
+    environment: production
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -40,27 +40,27 @@ jobs:
       - name: Install PyYAML
         run: python3 -m pip install --quiet pyyaml
 
-      - name: Dry-run staging release plan
+      - name: Dry-run production release plan
         if: inputs.dry_run
         run: |
-          python3 -B scripts/release_staging.py \
+          python3 -B scripts/release_production.py \
             --manifest "${{ inputs.manifest }}" \
-            --overlay k8s/overlays/staging \
+            --overlay k8s/overlays/production \
             --dry-run \
             ${{ inputs.bootstrap_seed && '--bootstrap-seed' || '' }} \
-            --audit-out /tmp/audit-staging-dryrun.json
+            --audit-out /tmp/audit-production-dryrun.json
 
-      - name: Verify live GCP variables for staging release
+      - name: Verify live GCP variables for production release
         if: ${{ !inputs.dry_run }}
         env:
           GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
-          GCP_STAGING_DEPLOYER_SA: ${{ vars.GCP_STAGING_DEPLOYER_SA }}
-          GKE_CLUSTER_NAME: ${{ vars.GKE_STAGING_CLUSTER_NAME }}
-          GKE_CLUSTER_LOCATION: ${{ vars.GKE_STAGING_CLUSTER_LOCATION }}
+          GCP_DEPLOYER_SA: ${{ vars.GCP_DEPLOYER_SA }}
+          GKE_CLUSTER_NAME: ${{ vars.GKE_CLUSTER_NAME }}
+          GKE_CLUSTER_LOCATION: ${{ vars.GKE_CLUSTER_LOCATION }}
         run: |
-          for v in GCP_WIF_PROVIDER GCP_STAGING_DEPLOYER_SA GKE_CLUSTER_NAME GKE_CLUSTER_LOCATION; do
+          for v in GCP_WIF_PROVIDER GCP_DEPLOYER_SA GKE_CLUSTER_NAME GKE_CLUSTER_LOCATION; do
             if [ -z "${!v}" ]; then
-              echo "ERROR: Variable ${v} is required for live staging release." >&2
+              echo "ERROR: Variable ${v} is required for live production release." >&2
               exit 1
             fi
           done
@@ -70,28 +70,28 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_STAGING_DEPLOYER_SA }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
 
       - name: Get GKE credentials
         if: ${{ !inputs.dry_run }}
         uses: google-github-actions/get-gke-credentials@v2
         with:
-          cluster_name: ${{ vars.GKE_STAGING_CLUSTER_NAME }}
-          location: ${{ vars.GKE_STAGING_CLUSTER_LOCATION }}
+          cluster_name: ${{ vars.GKE_CLUSTER_NAME }}
+          location: ${{ vars.GKE_CLUSTER_LOCATION }}
 
-      - name: Execute staging release (migrations before rollout)
+      - name: Execute production release (migrations before rollout)
         if: ${{ !inputs.dry_run }}
         run: |
-          python3 -B scripts/release_staging.py \
+          python3 -B scripts/release_production.py \
             --manifest "${{ inputs.manifest }}" \
-            --overlay k8s/overlays/staging \
+            --overlay k8s/overlays/production \
             ${{ inputs.bootstrap_seed && '--bootstrap-seed' || '' }} \
-            --audit-out /tmp/audit-staging-release.json
+            --audit-out /tmp/audit-production-release.json
 
       - name: Upload release audit record
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: release-audit-${{ github.run_id }}
-          path: /tmp/audit-staging-*.json
+          path: /tmp/audit-production-*.json
           if-no-files-found: warn

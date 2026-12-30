@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
 import release_manifest  # noqa: E402
-import rollback_staging  # noqa: E402
+import rollback_production  # noqa: E402
 
 
 def sample_deployments() -> list[dict]:
@@ -47,16 +47,16 @@ def clean_ledgers() -> dict[str, dict]:
 
 class RollbackAndDrTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.manifest = release_manifest.load_manifest(ROOT / "releases" / "staging" / "digests.yaml")
+        self.manifest = release_manifest.load_manifest(ROOT / "releases" / "production" / "digests.yaml")
 
     def test_dirty_schema_blocks_rollback(self) -> None:
         ledgers = clean_ledgers()
         ledgers["billing"]["dirty"] = True
         with self.assertRaises(RuntimeError):
-            rollback_staging.execute_rollback(self.manifest, sample_deployments(), ledgers, dry_run=True)
+            rollback_production.execute_rollback(self.manifest, sample_deployments(), ledgers, dry_run=True)
 
     def test_reverse_rollback_order(self) -> None:
-        audit = rollback_staging.execute_rollback(
+        audit = rollback_production.execute_rollback(
             self.manifest, sample_deployments(), clean_ledgers(), dry_run=True
         )
         self.assertEqual(audit["status"], "dry_run_ok")

@@ -49,31 +49,29 @@ jobs:
       - name: Check Terraform formatting
         run: terraform fmt -check -recursive terraform/
 
-      - name: Validate Terraform roots
+      - name: Validate Terraform roots and preserved scaling modules
         run: |
           for dir in \
             terraform/bootstrap/state-bucket \
-            terraform/environments/dev-budget \
-            terraform/environments/staging \
-            terraform/environments/production; do
+            terraform/environments/production \
+            terraform/modules/data-services \
+            terraform/modules/ingress; do
             echo "=== Validating ${dir} ==="
             terraform -chdir="${dir}" init -backend=false -input=false
             terraform -chdir="${dir}" validate
           done
 
-      - name: Render Kubernetes overlays with kubectl kustomize
+      - name: Render Kubernetes production overlay with kubectl kustomize
         run: |
-          for env in dev-budget staging production; do
-            echo "=== Rendering k8s/overlays/${env} ==="
-            kubectl kustomize "k8s/overlays/${env}" > "/tmp/rendered-${env}.yaml"
-          done
+          echo "=== Rendering k8s/overlays/production ==="
+          kubectl kustomize "k8s/overlays/production" > "/tmp/rendered-production.yaml"
 
       - name: Verify rendered Kubernetes manifests with PyYAML policy check
         run: |
           python3 -m pip install --quiet pyyaml
-          python3 -B scripts/verify_manifests.py /tmp/rendered-dev-budget.yaml /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
-          python3 -B scripts/verify_worker_isolation.py /tmp/rendered-dev-budget.yaml /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
-          python3 -B scripts/verify_ingress_exposure.py /tmp/rendered-dev-budget.yaml /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
+          python3 -B scripts/verify_manifests.py /tmp/rendered-production.yaml
+          python3 -B scripts/verify_worker_isolation.py /tmp/rendered-production.yaml
+          python3 -B scripts/verify_ingress_exposure.py /tmp/rendered-production.yaml
 
       - name: Run offline unit tests
         run: python3 -B -m unittest discover -s tests -p "test_*.py" -v
@@ -84,4 +82,4 @@ jobs:
             https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
           tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
           /tmp/kubeconform -strict -ignore-missing-schemas -summary \
-            /tmp/rendered-dev-budget.yaml /tmp/rendered-staging.yaml /tmp/rendered-production.yaml
+            /tmp/rendered-production.yaml

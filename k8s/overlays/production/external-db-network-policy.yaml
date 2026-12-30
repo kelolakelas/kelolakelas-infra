@@ -1,5 +1,5 @@
 # Allow DB-backed workloads and kel-db migrator to reach external PostgreSQL directly
-# when Cloud SQL Auth Proxy (port 3307) is disabled in dev-budget.
+# when Cloud SQL Auth Proxy (port 3307) is disabled in the budget production profile.
 # If your external PostgreSQL uses a non-standard port, add that port alongside 5432.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

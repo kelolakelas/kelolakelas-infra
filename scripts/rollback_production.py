@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safe rollback orchestrator for GKE staging Rust backend (KEL-298)."""
+"""Safe rollback orchestrator for GKE production Rust backend."""
 from __future__ import annotations
 
 import argparse
@@ -97,9 +97,9 @@ def execute_rollback(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Roll back GKE staging to a previous immutable digest manifest.")
+    parser = argparse.ArgumentParser(description="Roll back GKE production to a previous immutable digest manifest.")
     parser.add_argument("--manifest", required=True, type=pathlib.Path)
-    parser.add_argument("--overlay", default=pathlib.Path("k8s/overlays/staging"), type=pathlib.Path)
+    parser.add_argument("--overlay", default=pathlib.Path("k8s/overlays/production"), type=pathlib.Path)
     parser.add_argument("--ledger-json", required=True, type=pathlib.Path)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--audit-out", type=pathlib.Path, default=None)

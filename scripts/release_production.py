@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Orchestrate GKE staging release with strict migration-before-rollout (KEL-295)."""
+"""Orchestrate GKE production release with strict migration-before-rollout."""
 from __future__ import annotations
 
 import argparse
@@ -154,9 +154,9 @@ def execute_release(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Release KelolaKelas Rust backend to GKE staging.")
+    parser = argparse.ArgumentParser(description="Release KelolaKelas Rust backend to GKE production.")
     parser.add_argument("--manifest", required=True, type=pathlib.Path)
-    parser.add_argument("--overlay", default=pathlib.Path("k8s/overlays/staging"), type=pathlib.Path)
+    parser.add_argument("--overlay", default=pathlib.Path("k8s/overlays/production"), type=pathlib.Path)
     parser.add_argument("--bootstrap-seed", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--run-suffix", default=dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S"))

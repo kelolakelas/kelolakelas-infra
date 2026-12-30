@@ -2,10 +2,6 @@ project_id  = "<your-gcp-state-project-id>"
 region      = "asia-southeast2"
 bucket_name = "<globally-unique-tfstate-bucket-name>"
 
-staging_state_writers = [
-  "serviceAccount:ci-staging-deployer@<your-staging-project-id>.iam.gserviceaccount.com",
-]
-
 production_state_writers = [
   "group:platform-admins@<your-domain>",
 ]

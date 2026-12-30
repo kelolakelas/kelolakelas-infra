@@ -1,4 +1,4 @@
-# Right-size CPU requests for the single e2-standard-2 Spot node in dev-budget
+# Right-size CPU requests for the single e2-standard-2 Spot node in the budget production profile
 # so cloudflared, rolling updates, and migration Jobs retain scheduling headroom.
 # Memory requests and CPU/memory limits remain inherited from base.
 apiVersion: apps/v1

@@ -61,9 +61,8 @@ WORKER_ENABLE_FLAGS = {
 }
 
 ENV_POOL_LIMITS = {
-    "dev-budget": 20,
-    "staging": 100,
-    "production": 100,
+    "production": 20,
+    "production-ha": 100,
 }
 
 

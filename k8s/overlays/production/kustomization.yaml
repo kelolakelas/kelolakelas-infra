@@ -5,6 +5,8 @@ namespace: kelolakelas-prod
 
 resources:
   - ../../base
+  - cloudflared.yaml
+  - external-db-network-policy.yaml
 
 images:
   - name: kel-gateway
@@ -25,11 +27,15 @@ images:
   - name: kel-db
     newName: asia-southeast2-docker.pkg.dev/PROD_PROJECT_ID_PLACEHOLDER/kelolakelas-backend/kel-db
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000006
+  - name: cloudflare/cloudflared
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000007
 
 patches:
+  - path: delete-gateway-alb.yaml
   - path: configmap-patches.yaml
   - path: service-account-patches.yaml
   - path: secret-provider-patches.yaml
+  - path: resource-patches.yaml
   # Allow GKE NodeLocal DNSCache on production kube-dns Service ClusterIP (10.54.0.0/20).
   - target:
       kind: NetworkPolicy
@@ -47,3 +53,16 @@ patches:
       - op: replace
         path: /metadata/name
         value: kelolakelas-prod
+  # Remove Cloud SQL Auth Proxy native sidecar when using external PostgreSQL (Neon).
+  - target:
+      kind: Deployment
+      annotationSelector: "kelolakelas.dev/cloudsql-proxy=true"
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/initContainers
+  - target:
+      kind: Job
+      annotationSelector: "kelolakelas.dev/cloudsql-proxy=true"
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/initContainers

@@ -21,7 +21,7 @@ class CapacityResilienceTest(unittest.TestCase):
         def fake_hit(_url: str):
             return next(calls, (True, 15.0))
 
-        result = load_profile.run_profile("https://staging.example.invalid", "normal", request_fn=fake_hit)
+        result = load_profile.run_profile("https://api.example.invalid", "normal", request_fn=fake_hit)
         self.assertEqual(result["total_requests"], 50)
         self.assertGreater(result["p95_ms"], 0.0)
         self.assertGreater(result["error_rate"], 0.0)
@@ -33,12 +33,10 @@ class CapacityResilienceTest(unittest.TestCase):
         self.assertIn("DATABASE_URL password", resilience_checks.scan_logs_for_secrets(leaked))
 
     def test_capacity_model_totals(self) -> None:
-        dev_budget = capacity_model.estimate_environment("dev-budget")
-        stg = capacity_model.estimate_environment("staging")
         prod = capacity_model.estimate_environment("production")
-        self.assertLess(dev_budget["monthly_usd_estimate"], 40.0)
-        self.assertLess(dev_budget["monthly_usd_estimate"], stg["monthly_usd_estimate"])
-        self.assertGreater(prod["monthly_usd_estimate"], stg["monthly_usd_estimate"])
+        prod_ha = capacity_model.estimate_environment("production-ha")
+        self.assertLess(prod["monthly_usd_estimate"], 40.0)
+        self.assertGreater(prod_ha["monthly_usd_estimate"], prod["monthly_usd_estimate"])
 
 
 if __name__ == "__main__":

@@ -48,7 +48,7 @@ class FakeRotationRunner(rotate_secret.CommandRunner):
         self.commands.append(cmd)
         self.stdin_values.append(stdin_text)
         if cmd[:4] == ["gcloud", "secrets", "versions", "add"]:
-            return "projects/kelolakelas-519217/secrets/dev-budget-jwt-secret/versions/12"
+            return "projects/kelolakelas-519217/secrets/production-jwt-secret/versions/12"
         if self.fail_on and cmd[:3] == ["kubectl", "rollout", "status"] and self.fail_on in cmd[3]:
             raise RuntimeError(f"boom {self.secret_to_echo}")
         return ""
@@ -59,42 +59,42 @@ class ConfigRolloutTest(unittest.TestCase):
         self.assertTrue(
             apply_config_rollout.validate_config(
                 "api-gateway",
-                "dev-budget",
+                "production",
                 {"SERVER_WRITE_TIMEOUT_SECONDS": "30", "PROXY_UPSTREAM_TIMEOUT_SECONDS": "30"},
             )
         )
         self.assertTrue(
             apply_config_rollout.validate_config(
                 "api-gateway",
-                "dev-budget",
+                "production",
                 {"TRUSTED_PROXY_CIDRS": "10.0.0.0/8", "TRUSTED_CLIENT_IP_HEADER": ""},
             )
         )
         self.assertTrue(
             apply_config_rollout.validate_config(
                 "api-gateway",
-                "dev-budget",
+                "production",
                 {"TRUSTED_PROXY_CIDRS": "0.0.0.0/0", "TRUSTED_CLIENT_IP_HEADER": "X-Forwarded-For"},
             )
         )
         self.assertTrue(
             apply_config_rollout.validate_config(
                 "api-gateway",
-                "dev-budget",
+                "production",
                 {"APP_URL": "https://www.kelolakelas.com/bad-path"},
             )
         )
         self.assertTrue(
             apply_config_rollout.validate_config(
                 "identity",
-                "dev-budget",
+                "production",
                 {"DB_MAX_CONNECTIONS": "50"},
             )
         )
         self.assertTrue(
             apply_config_rollout.validate_config(
                 "billing",
-                "staging",
+                "production",
                 {
                     "SUBSCRIPTION_PAYMENT_REMINDER_INTERVAL_DAYS": "14",
                     "SUBSCRIPTION_PAYMENT_EXPIRY_PERIOD_DAYS": "14",
@@ -104,7 +104,7 @@ class ConfigRolloutTest(unittest.TestCase):
         self.assertTrue(
             apply_config_rollout.validate_config(
                 "academic",
-                "staging",
+                "production",
                 {"SESSION_GENERATION_WORKER_ENABLED": "true"},
             )
         )
@@ -113,8 +113,8 @@ class ConfigRolloutTest(unittest.TestCase):
         runner = FakeKubectl()
         audit = apply_config_rollout.execute_config_rollout(
             application="academic",
-            environment="staging",
-            namespace="kelolakelas-staging",
+            environment="production",
+            namespace="kelolakelas-prod",
             current_data={"CATALOG_POLICY_CACHE_TTL_SECONDS": "15"},
             updates={"CATALOG_POLICY_CACHE_TTL_SECONDS": "30"},
             runner=runner,
@@ -130,8 +130,8 @@ class ConfigRolloutTest(unittest.TestCase):
         runner = FakeKubectl(fail_on="kel-academic-worker")
         audit = apply_config_rollout.execute_config_rollout(
             application="academic",
-            environment="staging",
-            namespace="kelolakelas-staging",
+            environment="production",
+            namespace="kelolakelas-prod",
             current_data={"CATALOG_POLICY_CACHE_TTL_SECONDS": "15"},
             updates={"CATALOG_POLICY_CACHE_TTL_SECONDS": "30"},
             runner=runner,
@@ -154,8 +154,8 @@ class SecretRotationTest(unittest.TestCase):
         runner = FakeRotationRunner(fail_on="kel-gateway", secret_to_echo=secret)
         audit = rotate_secret.execute_secret_rotation(
             project_id="kelolakelas-519217",
-            environment="dev-budget",
-            namespace="kelolakelas-dev",
+            environment="production",
+            namespace="kelolakelas-prod",
             secret_key="jwt-secret",
             secret_value=secret,
             runner=runner,

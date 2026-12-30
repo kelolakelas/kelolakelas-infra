@@ -4,12 +4,21 @@ module "foundation" {
   project_id              = var.project_id
   environment             = "production"
   region                  = var.region
-  node_locations          = var.node_locations
+  cluster_location        = var.cluster_zone
   node_machine_type       = var.node_machine_type
+  node_disk_size_gb       = var.node_disk_size_gb
+  node_spot               = var.node_spot
   node_min_count_per_zone = var.node_min_count_per_zone
   node_max_count_per_zone = var.node_max_count_per_zone
   k8s_namespace           = var.k8s_namespace
-  deletion_protection     = true
+  deletion_protection     = var.deletion_protection
+
+  enable_private_nodes          = var.enable_private_nodes
+  enable_managed_prometheus     = false
+  enable_gateway_api            = false
+  enable_proxy_only_subnet      = false
+  enable_private_service_access = false
+  enable_cloudsql_client_iam    = false
 
   subnet_cidr            = "10.40.0.0/20"
   pods_cidr              = "10.50.0.0/14"
@@ -30,27 +39,15 @@ module "data_services" {
   private_vpc_connection_id = module.foundation.private_vpc_connection_id
   workload_sa_emails        = module.foundation.workload_sa_emails
 
-  db_version           = "POSTGRES_17"
-  db_tier              = "db-custom-4-15360"
-  db_availability_type = "REGIONAL"
-  db_disk_size_gb      = 50
-  db_max_connections   = 2000
-
-  redis_tier           = "STANDARD_HA"
-  redis_memory_size_gb = 2
-  redis_version        = "REDIS_7_2"
-
-  deletion_protection            = true
-  backup_retention_days          = 30
-  transaction_log_retention_days = 7
+  # Disabled in the initial budget profile (~$26.7/month); external Neon PostgreSQL and Upstash Redis are used.
+  # The terraform/modules/data-services module is preserved for future scaling (see KEL-312).
+  enable_cloud_sql           = false
+  enable_memorystore_redis   = false
+  deletion_protection        = var.deletion_protection
+  enable_secret_rotation_iam = true
 }
 
-module "ingress" {
-  source = "../../modules/ingress"
-
-  project_id    = var.project_id
-  environment   = "production"
-  region        = var.region
-  api_hostname  = var.api_hostname
-  dns_zone_name = var.dns_zone_name
-}
+# Module "ingress" (terraform/modules/ingress) is intentionally omitted in the initial budget profile
+# to avoid Regional External ALB charges (~$18.25+/month).
+# Expose kel-gateway:8000 via Cloudflare Tunnel (cloudflared) in k8s/overlays/production.
+# The module is preserved for future scaling (see KEL-312).

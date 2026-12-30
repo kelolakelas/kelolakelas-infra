@@ -32,7 +32,7 @@ class VerificationHarnessTest(unittest.TestCase):
             return e2e_staging.HttpResponse(404, {})
 
         results = e2e_staging.run_suite(
-            base_url="https://staging-api.example.invalid",
+            base_url="https://api.example.invalid",
             http_fn=fake_http,
             creator_token="creator-jwt",
             teacher_token="teacher-jwt",

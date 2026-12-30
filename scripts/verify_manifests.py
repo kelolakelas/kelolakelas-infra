@@ -123,7 +123,7 @@ def verify_file(path: pathlib.Path) -> list[str]:
         elif seen_services[svc] != expected:
             errors.append(f"{path.name}: Service {svc} ports {seen_services[svc]} != {expected}")
 
-    is_dev_budget = "cloudflared" in deployments
+    is_tunnel_budget = "cloudflared" in deployments
 
     for name, doc in deployments.items():
         spec = doc["spec"]
@@ -157,9 +157,9 @@ def verify_file(path: pathlib.Path) -> list[str]:
         if name not in ("kel-gateway", "cloudflared"):
             inits = {c["name"]: c for c in pod_spec.get("initContainers", [])}
             proxy = inits.get("cloud-sql-proxy")
-            if is_dev_budget:
+            if is_tunnel_budget:
                 if proxy:
-                    errors.append(f"{path.name}: Deployment {name} must not include cloud-sql-proxy in dev-budget")
+                    errors.append(f"{path.name}: Deployment {name} must not include cloud-sql-proxy in tunnel/external-DB profile")
             elif not proxy or proxy.get("restartPolicy") != "Always":
                 errors.append(f"{path.name}: Deployment {name} missing native cloud-sql-proxy sidecar")
 
@@ -181,9 +181,9 @@ def verify_file(path: pathlib.Path) -> list[str]:
         pod_spec = spec["template"]["spec"]
         inits = {c["name"]: c for c in pod_spec.get("initContainers", [])}
         proxy = inits.get("cloud-sql-proxy")
-        if is_dev_budget:
+        if is_tunnel_budget:
             if proxy:
-                errors.append(f"{path.name}: Job {name} must not include cloud-sql-proxy in dev-budget")
+                errors.append(f"{path.name}: Job {name} must not include cloud-sql-proxy in tunnel/external-DB profile")
         elif not proxy or proxy.get("restartPolicy") != "Always":
             errors.append(f"{path.name}: Job {name} missing native cloud-sql-proxy sidecar")
         for c in pod_spec.get("containers", []):

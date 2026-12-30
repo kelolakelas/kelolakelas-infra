@@ -1,4 +1,4 @@
-"""Offline tests for KEL-295 staging release orchestration."""
+"""Offline tests for production release orchestration."""
 from __future__ import annotations
 
 import copy
@@ -12,12 +12,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
 import release_manifest  # noqa: E402
-import release_staging  # noqa: E402
+import release_production  # noqa: E402
 
 
 def sample_docs() -> list[dict]:
     docs = [
-        {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": "kelolakelas-staging"}},
+        {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": "kelolakelas-prod"}},
         {"apiVersion": "v1", "kind": "Service", "metadata": {"name": "kel-gateway"}},
         {
             "apiVersion": "rbac.authorization.k8s.io/v1",
@@ -53,6 +53,7 @@ def sample_docs() -> list[dict]:
         ("kel-billing-worker", "billing-server"),
         ("kel-chat", "chat-server"),
         ("kel-gateway", "kel-gateway"),
+        ("cloudflared", "cloudflared"),
     ):
         docs.append(
             {
@@ -65,7 +66,7 @@ def sample_docs() -> list[dict]:
     return docs
 
 
-class FailingMigrationRunner(release_staging.Runner):
+class FailingMigrationRunner(release_production.Runner):
     def __init__(self, fail_job: str) -> None:
         super().__init__(dry_run=False)
         self.fail_job = fail_job
@@ -77,9 +78,9 @@ class FailingMigrationRunner(release_staging.Runner):
         return ""
 
 
-class ReleaseStagingTest(unittest.TestCase):
+class ReleaseProductionTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.manifest = release_manifest.load_manifest(ROOT / "releases" / "staging" / "digests.yaml")
+        self.manifest = release_manifest.load_manifest(ROOT / "releases" / "production" / "digests.yaml")
 
     def test_rejects_mutable_tag_or_bad_digest(self) -> None:
         bad = copy.deepcopy(self.manifest)
@@ -93,8 +94,8 @@ class ReleaseStagingTest(unittest.TestCase):
             path.unlink(missing_ok=True)
 
     def test_dry_run_orders_migrations_before_rollouts(self) -> None:
-        runner = release_staging.Runner(dry_run=True)
-        audit = release_staging.execute_release(
+        runner = release_production.Runner(dry_run=True)
+        audit = release_production.execute_release(
             self.manifest, sample_docs(), runner, bootstrap_seed=True, run_suffix="r1"
         )
         self.assertEqual(audit["status"], "dry_run_ok")
@@ -113,13 +114,14 @@ class ReleaseStagingTest(unittest.TestCase):
                 "rollout-stage-2",
                 "rollout-stage-3",
                 "rollout-stage-4",
+                "rollout-stage-5",
             ],
         )
 
     def test_migration_failure_aborts_before_any_rollout(self) -> None:
         runner = FailingMigrationRunner(fail_job="kel-db-migrate-academic-r2")
         with self.assertRaises(RuntimeError):
-            release_staging.execute_release(
+            release_production.execute_release(
                 self.manifest, sample_docs(), runner, bootstrap_seed=False, run_suffix="r2"
             )
         self.assertFalse(

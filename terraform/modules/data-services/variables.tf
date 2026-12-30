@@ -117,3 +117,9 @@ variable "enable_memorystore_redis" {
   type        = bool
   default     = true
 }
+
+variable "enable_secret_rotation_iam" {
+  description = "Grant identity Workload Identity least-privilege Secret Manager version adder/manager roles scoped to app secrets."
+  type        = bool
+  default     = false
+}

@@ -38,7 +38,7 @@ def sample_deployments() -> list[dict]:
 
 def clean_ledgers() -> dict[str, dict]:
     return {
-        "identity": {"version": 19, "dirty": False},
+        "identity": {"version": 20, "dirty": False},
         "academic": {"version": 1790900007, "dirty": False},
         "billing": {"version": 20261006000000, "dirty": False},
         "chat": {"version": 5, "dirty": False},
